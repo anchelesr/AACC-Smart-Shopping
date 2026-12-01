@@ -23,8 +23,10 @@ log "3/5 metrics are protected and exposed"
 ops_get /metrics | grep -q '^shopping_operating_mode{mode="GREEN"}' && ok "shopping_operating_mode present" || fail "metrics missing"
 
 log "4/5 the energy signal moves the flexible workload (real taints, real eviction)"
-ops_del /ops/simulation >/dev/null
-wait_for "mode GREEN and target pool standard at the start" 90 is_target standard
+echo "  signal -> 200 gCO2e/kWh, 0.10 EUR/kWh (simulated), set explicitly: the default daily wave depends on the time of day"
+ops_put /ops/simulation '{"intensity": 200, "price": 0.10}' >/dev/null
+wait_for "mode GREEN" 90 is_mode GREEN
+wait_for "target pool standard" 90 is_target standard
 wait_for "worker runs on the standard pool" 120 worker_on_pool standard
 echo "  signal -> 520 gCO2e/kWh, 0.35 EUR/kWh (simulated)"
 ops_put /ops/simulation '{"intensity": 520, "price": 0.35}' >/dev/null
