@@ -34,7 +34,7 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "sum(shopping_operating_mode{mode=\"AMBER\"}) + 2 * sum(shopping_operating_mode{mode=\"RED\"})",
+     "expr": "max(shopping_operating_mode{mode=\"AMBER\"}) + 2 * max(shopping_operating_mode{mode=\"RED\"})",
      "legendFormat": "mode",
      "refId": "A",
      "instant": true
