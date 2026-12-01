@@ -115,11 +115,12 @@ Source of requirements R1–R7: the Teams assignment "Final Project submission".
 
 ### T010 — Build the Ollama image and verify real model exchange
 - [ ] **T010 completed**
-- **Status:** VERIFY · **Effort:** M · **Requirement:** R6b · **Files:** `deploy/ollama/Dockerfile`, `deploy/k8s/overlays/ollama`, `src/shopping/llm/providers.py`
+- **Status:** IN PROGRESS (static checks and evidence script done in the sandbox; the real run needs the authors' Docker/kind) · **Effort:** M · **Requirement:** R6b · **Files:** `deploy/ollama/Dockerfile`, `deploy/k8s/overlays/ollama`, `src/shopping/llm/providers.py`
 - **Depends on:** T003
 - **Steps:** [ ] `scripts/demo-up.sh --with-ollama` (needs internet and ~1.5 GB); [ ] confirm the base tag `ollama/ollama:0.9.6` exists, else change `OLLAMA_IMAGE`; [ ] ask the assistant in GREEN, AMBER, RED; [ ] read `/ops/traces`.
 - **Acceptance:** [ ] trace shows `local:qwen2.5:1.5b` in GREEN and `local:qwen2.5:0.5b` in AMBER, `TEMPLATE` with no model in RED; [ ] answers pass the output guardrail or are flagged honestly; [ ] Ollama pod moves with the worker.
 - **Verification:** trace output; if small models fail the guardrail often, record the rate (do not hide it).
+- **Sandbox evidence:** `kustomize build` + `kubeconform` of `overlays/ollama` (26 resources) and `overlays/kind` (24, unchanged) valid; models `qwen2.5:1.5b` (986 MB) and `qwen2.5:0.5b` (398 MB) exist in the Ollama library; mode→model mapping covered by `tests/test_llm_gateway.py`; new `scripts/ollama-evidence.sh` collects route/model/guardrail per answer and the failure count. **Not verified:** the Docker Hub tag `ollama/ollama:0.9.6` (not reachable from the sandbox), the build, the real answers, pod movement.
 
 ### T011 — Verify Prometheus and Grafana on the live cluster
 - [x] **T011 completed**

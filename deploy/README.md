@@ -22,6 +22,7 @@ Needs Docker, [kind](https://kind.sigs.k8s.io/) and kubectl.
 ```
 scripts/demo-up.sh                 # image, two-pool kind cluster, everything deployed
 scripts/demo-up.sh --with-ollama   # additionally a real local model runtime (downloads about 1.5 GB of model weights once)
+scripts/ollama-evidence.sh          # after --with-ollama: asks the assistant in GREEN, AMBER and RED, prints route/model/guardrail per answer (ollama-evidence.txt)
 scripts/smoke.sh                   # automated check, ends with SMOKE TEST PASSED
 scripts/demo-scenario.sh           # the demonstration for the video
 scripts/demo-down.sh
@@ -40,7 +41,7 @@ deploy/k8s/overlays/ollama          kind overlay + Ollama and the model settings
 deploy/kind/kind-config.yaml        control plane + one standard and one eco worker
 deploy/ollama/Dockerfile            Ollama with the models baked in
 deploy/kafka, docker-compose.yml    optional Kafka event bus (not part of the Kubernetes demonstration)
-scripts/                            demo-up, demo-down, smoke, demo-scenario, carbon_experiment
+scripts/                            demo-up, demo-down, smoke, demo-scenario, ollama-evidence, carbon_experiment
 ```
 
 ## Your own cluster
