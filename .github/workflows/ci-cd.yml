@@ -174,7 +174,7 @@ jobs:
           kubectl apply -k deploy/k8s/overlays/kind
       - name: Smoke test (health, metrics, taints and pod movement on a real cluster)
         shell: bash
-        run: scripts/smoke.sh 2>&1 | tee smoke-output.txt
+        run: bash scripts/smoke.sh 2>&1 | tee smoke-output.txt
       - name: Diagnostics
         if: always()
         run: |

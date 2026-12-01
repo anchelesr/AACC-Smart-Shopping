@@ -183,7 +183,7 @@ def test_ops_market_view_and_metrics(make_app):
     for name in ("shopping_market_scan_runs_total", "shopping_market_headlines_scanned", "shopping_market_active_signals",
                  "shopping_market_last_success_age_seconds", "shopping_market_source_errors_total", "shopping_market_estimated_energy_kwh_total"):
         assert name in text
-    from prometheus_client import parser
+    parser = pytest.importorskip("prometheus_client.parser")           # the same optional check as tests/test_api.py
     assert list(parser.text_string_to_metric_families(text))
 
 
