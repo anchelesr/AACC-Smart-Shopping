@@ -21,7 +21,7 @@ The assignment asks for a video of at most five minutes that **proves** the clai
 | 1:50 to 2:35 | `scripts/demo-scenario.sh`, act 1 (AMBER): signal 350; the output shows the mode change, the taint on the standard node, the worker pod restarted on the eco node, and the assistant trace | "The grid gets dirtier. The Policy Engine moves to AMBER. The Placement Controller puts the taint energy-role NoExecute on the standard pool through the Kubernetes API. Kubernetes evicts the worker and starts it on the eco node. Same moment: the assistant now answers with the smaller model." |
 | 2:35 to 3:10 | Act 2 (RED): signal 520; dashboard shows RED; assistant trace `route=TEMPLATE model=none`; job log shows deferred jobs and 0 overdue | "RED: the assistant stops calling a model and answers from a template. Forecast jobs wait, but the 24 hour deadline still wins: overdue jobs stay at zero." |
 | 3:10 to 3:50 | Act 3 and 4: renewable window (GREEN on the eco pool, larger model), then signal normal: eco pool tainted, worker moves back | "Renewable energy: GREEN again, on the eco pool. When the signal returns to normal the worker moves back. The model changes with the mode: qwen2.5 1.5b in GREEN, 0.5b in AMBER, none in RED." |
-| 3:50 to 4:30 | `docs/carbon-experiment.md` (scenario B table) and the dashboard estimates | "How much does this save? In a simulation with a coherent signal, the carbon intensity at job start was 9.5 percent lower, with a longest wait of 13 hours and no missed deadline. With our default simulator it was slightly worse, because its renewable window lies on the carbon peak. That is a defect of the simulated data, which we report. These are estimates from configured power values, not measurements." |
+| 3:50 to 4:30 | `docs/carbon-experiment.md` (scenario A and B tables) and the dashboard estimates | "How much does this save? In our simulation the carbon intensity at job start was 9.5 percent lower, with a longest wait of 13 hours and no missed deadline. As a counter-example, when the simulated renewable window sits on the carbon peak, the result is slightly worse, 0.7 percent higher, so the saving depends on a coherent signal. These are simulated estimates from configured power values, not measurements." |
 | 4:30 to 4:50 | Terminal: `demo-evidence.txt`, then the README | "Everything is in the repository: code, manifests, pipeline, the scripts that produced this run and its evidence file. Limits: simulated signals, estimated energy, one database instance, no load test." |
 
 ## Claim and proof
@@ -40,6 +40,6 @@ The assignment asks for a video of at most five minutes that **proves** the clai
 
 - Do not say the emissions or energy are measured. They are estimates from configured power values and an assumed job length.
 - Do not say the grid signals are real. They are set by the script (`SHOPPING_FEED=controlled`).
-- Do not say the saving is general. It is one simulated trace; with the default simulator the result was worse.
+- Do not say the saving is general. It is one simulated trace, and with the renewable window on the carbon peak (scenario B) the result is worse.
 - If the stand-in model answered (no Ollama), do not say a language model answered.
 - If something fails on camera, keep the take or say what failed; do not show an earlier successful take as the live one.

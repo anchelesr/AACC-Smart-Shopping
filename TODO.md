@@ -11,7 +11,7 @@ Smart Shopping advises whether to buy or wait for a laptop (price history, prese
 - **Code and tests are in good shape:** 204 tests pass on SQLite and 279 on PostgreSQL 16 (3 Kafka tests skipped).
 - **Everything that needs a cluster, a registry or GitHub has never run:** deployment, eviction of the worker pod after a taint, RBAC, node labels, Prometheus scrape, Grafana dashboard, Ollama image and a real model, all four GitHub workflows. Only static checks exist (`kustomize`, `kubeconform`, `promtool`, `actionlint`, `yamllint`, `shellcheck`) plus a fake Kubernetes API for the controller.
 - **The video is not recorded**, the work is not pushed, and nothing has been submitted.
-- **Carbon claim is weak:** on the default simulator the adaptive scheduler is *worse* than immediate execution (renewable window on the carbon peak); better only on a coherent trace. All energy values are estimates.
+- **Carbon claim (T012 DONE):** the default simulator window is now in the intensity trough (00:00–04:00 UTC): adaptive −9.5 % intensity at job start, −6.2 % per job; the old window is kept as counter-example scenario B (+0.7 % / +11.5 %). All values are simulated estimates.
 - **Authors' own items are open:** reflections in the AI usage log, the three-version comparison table, the unnamed NASA standard, review of the tool's unconfirmed decisions.
 - **Source conflicts:** see section 11 (design documents still describe CronJobs, Jobs, GitOps pull and Kafka in the cluster; the implementation differs). The official assignment (Teams screenshots) wins; the lecture PDFs in the project were not re-read for this plan.
 
@@ -24,8 +24,8 @@ Source of requirements R1–R7: the Teams assignment "Final Project submission".
 | R1 | File with GitHub repository link | IN PROGRESS | Code pushed (GitHub run seen 2026-12-01); `SUBMISSION.txt` has the URL; not submitted | T006 |
 | R2 | Running system (deployable and operable) | VERIFY | Image built and started on a local base; manifests build and validate; tests on two databases; deployed to a kind cluster in CI and smoke-tested (green 2026-12-01, screenshot); not yet run by hand | T003, T004, T017 |
 | R3 | CI/CD pipeline | VERIFY | `.github/workflows/ci-cd.yml`; `actionlint` clean; ran on GitHub: six jobs green on 2026-12-01 (screenshot); package and smoke artifact to confirm | T002 |
-| R4 | Observability and monitoring | VERIFY | `/metrics` (50 families), `deploy/k8s/monitoring` (10 rules, 16-panel dashboard); `promtool` and parser OK; never scraped live | T011 |
-| R5 | Carbon metrics | VERIFY | Estimated energy/emissions in metrics; `docs/carbon-experiment.md` (reproducible); no measurement; weak result on default simulator | T012, T018 |
+| R4 | Observability and monitoring | DONE | `/metrics` (50 families), `deploy/k8s/monitoring` (10 rules, 16-panel dashboard); `promtool` and parser OK; scraped live on kind: 4/4 targets UP, 10 rules OK, 16 panels with data (2026-12-01, screenshots) | — |
+| R5 | Carbon metrics | VERIFY | Estimated energy/emissions in metrics; `docs/carbon-experiment.md` (reproducible); no measurement; default window in trough, counter-example kept (T012 done) | T018 |
 | R6a | Dynamic redeployment on Kubernetes | VERIFY | `KubernetesApiCluster` tested against a fake API; manifests: only worker and Ollama evictable; eviction and return of the worker asserted by the smoke test that passed in CI (2026-12-01, screenshot); logs and demo evidence not yet seen | T003, T004 |
 | R6b | Dynamic model exchange | VERIFY | `ModelByMode` and router tested with injected transport; no live Ollama | T010 |
 | R7 | Video ≤ 5 min proving the claims | TODO | `docs/video-script.md` written; no recording | T005 |
@@ -122,19 +122,20 @@ Source of requirements R1–R7: the Teams assignment "Final Project submission".
 - **Verification:** trace output; if small models fail the guardrail often, record the rate (do not hide it).
 
 ### T011 — Verify Prometheus and Grafana on the live cluster
-- [ ] **T011 completed**
-- **Status:** IN PROGRESS — 2026-12-01 screenshots from the local cluster: Grafana dashboard shows live data in all panels seen (mode, target, overdue jobs, emissions estimate, carbon curve, assistant routes, latency, 4 pods answering); defects found and fixed in `dashboards/shopping.json` (AMBER shown in green, raw label as table header, p95 resolution note), the fix is not yet checked on the cluster; Prometheus targets and rules pages not yet seen · **Effort:** M · **Requirement:** R4 · **Files:** `deploy/k8s/monitoring/**`
+- [x] **T011 completed**
+- **Status:** DONE (2026-12-01, screenshots from the local kind cluster: Prometheus Targets 4/4 UP with role, node and pod labels (api ×2, worker, controller); Rules page loads both groups, 10 rules, all OK; all 16 dashboard panels show data; after the scenario the worker table shows node `shopping-worker2` and the worker pod; defects found on the way (AMBER shown green, raw table header, mode tile summed over pods) were fixed in `dashboards/shopping.json` and checked again) · **Effort:** M · **Requirement:** R4 · **Files:** `deploy/k8s/monitoring/**`
 - **Depends on:** T003
 - **Steps:** [ ] port-forward Prometheus: targets page shows api, worker, controller `UP`; [ ] rules page loads 10 rules; [ ] Grafana opens the dashboard without login; [ ] run the scenario and check every panel changes (mode, placement, worker node table, estimates).
 - **Acceptance:** [ ] no panel is "No data" during the scenario (or the panel is fixed/removed); [ ] worker node table updates after eviction.
 - **Verification:** screenshots; fix queries in `dashboards/shopping.json` and keep `tests/test_k8s_manifests.py` green.
 
 ### T012 — Decide and apply the simulator fix for the renewable window
-- [ ] **T012 completed**
-- **Status:** BLOCKED (needs authors' decision) · **Effort:** S · **Requirement:** R5 · **Files:** `src/shopping/energy.py` (`SimulatedFeed`), `scripts/carbon_experiment.py`, `tests/test_policy_energy.py`
+- [x] **T012 completed** — DONE (option a chosen by the authors)
+- **Status:** DONE · **Effort:** S · **Requirement:** R5 · **Files:** `src/shopping/energy.py` (`SimulatedFeed`), `scripts/carbon_experiment.py`, `tests/test_policy_energy.py`
 - **Depends on:** authors' decision between (a) moving the default window to the intensity trough, (b) coupling intensity to the renewable flag, (c) leaving it and keeping both scenarios.
 - **Steps:** apply the decision minimally; re-run `scripts/carbon_experiment.py`; update `docs/carbon-experiment.md`, `implementation.md` row 18 and the video script's numbers.
-- **Acceptance:** [ ] full suite green; [ ] CI step `carbon-experiment` green (diff against committed file); [ ] docs and video quote the same numbers.
+- **Acceptance:** [x] full suite green (255 passed SQLite, 348 passed PostgreSQL 16); [ ] CI step `carbon-experiment` green (diff against committed file; two local runs gave an empty diff, CI pending push); [x] docs and video quote the same numbers.
+- **Evidence:** `SimulatedFeed.DEFAULT_RENEWABLE_HOURS = (0, 4)`; scenario A = default, B = former window; test checks the window is in the trough.
 - **Verification:** `pytest`, experiment re-run.
 
 ### T013 — Review the tool's unconfirmed decisions
@@ -218,8 +219,8 @@ Source of requirements R1–R7: the Teams assignment "Final Project submission".
 | Cluster smoke test | `scripts/smoke.sh` in CI on kind, job green 2026-12-01 | IN PROGRESS (T003: also by hand) |
 | Eviction and RBAC | smoke step 4 passed in CI; `scripts/demo-scenario.sh` + controller logs still to check | IN PROGRESS (T004) |
 | Model exchange | `/ops/traces` in GREEN, AMBER, RED | TODO (T010) |
-| Live monitoring | Prometheus targets, Grafana panels | TODO (T011) |
-| Carbon experiment | `python scripts/carbon_experiment.py` + diff | DONE; decision open (T012) |
+| Live monitoring | Prometheus targets and rules, Grafana panels; screenshots 2026-12-01 | DONE (T011) |
+| Carbon experiment | `python scripts/carbon_experiment.py` + diff | DONE; T012 decided (window 00:00–04:00) |
 | Load, availability, drift, golden set | V-05, V-14, V-12, V-16/V-18 | TODO (P2) |
 
 ## 10. Documentation and Presentation
@@ -241,7 +242,7 @@ Source of requirements R1–R7: the Teams assignment "Final Project submission".
 | GHCR push or package visibility | `image` job fails | Job saves the image as artifact, so `deploy-kind` can still run; fix permissions |
 | Ollama build needs internet and ~1.5 GB; base tag unchecked | Model exchange unproven | Fall back to stand-in model, say so in the video |
 | Small models violate the output guardrail | Many flagged or templated answers | Report the rate; the router/guardrail design handles it |
-| Default simulator makes the carbon result unfavourable | Weak R5 | T012 decision; report both traces honestly |
+| Default simulator makes the carbon result unfavourable | Weak R5 | Done in T012: default window in the trough, old window reported as counter-example |
 | Video over 5 minutes because evictions are slow | Penalty | Cut waits, keep the clock visible; rehearse |
 | Authors' items cannot be done by the tool (reflections, version 1 of the comparison, NASA standard) | Incomplete course documentation | Do T014–T016 in parallel with technical work |
 | **Source conflicts:** `docs/kubernetes-design.md`, `cicd.md`, the deployment and CI diagrams, ADR-005/009 describe CronJobs, Jobs, Kafka in the cluster and GitOps pull; `docs/submission-note.md` lists ADR statuses | Documents contradict the implementation | Differences are recorded in `implementation.md` rows 2, 12, 17, 22; resolve in T013, T024 |
@@ -255,7 +256,7 @@ Source of requirements R1–R7: the Teams assignment "Final Project submission".
 4. **T012** decision and fix (small, can be done any time before T019); authors start **T013–T016**.
 5. **T017** fixes for everything found.
 6. **T018** documents with real evidence → **T019** PDF and zip.
-7. **T005** record the video (after T004, T011, ideally T010 and T012).
+7. **T005** record the video (after T004, T011 and T012 done; ideally T010).
 8. **T006** submit, at least a day before the deadline.
 9. P2 tasks only if everything above is done: T024, T022/T023, T020/T021, T025–T028.
 
@@ -266,9 +267,9 @@ Suggested calendar: 26–27 Nov T001–T004; 28 Nov–1 Dec T010–T017; 2 Dec T
 - [ ] Latest revision pushed to `main`; `ci-cd.yml` green on that commit (T001, T002).
 - [ ] `scripts/smoke.sh` passed on a real kind cluster, twice (T003).
 - [ ] Eviction of the worker pod after a pool change observed and recorded (T004).
-- [ ] Prometheus targets up and Grafana dashboard shows live data (T011).
+- [x] Prometheus targets up and Grafana dashboard shows live data (T011).
 - [ ] Model exchange observed with a real local model, or the limitation stated plainly (T010).
-- [ ] Carbon numbers in documents and video match `docs/carbon-experiment.md` and say "estimate" and "simulated" (T012).
+- [x] Carbon numbers in documents and video match `docs/carbon-experiment.md` and say "estimate" and "simulated" (T012).
 - [ ] No document claims anything as verified that was not run (T018).
 - [ ] AI usage log complete with reflections and the three-version comparison (T014, T015).
 - [ ] Video ≤ 5:00 recorded, every claim shown, nothing misrepresented (T005).

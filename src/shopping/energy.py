@@ -42,14 +42,18 @@ class FeedError(Exception):
 
 class SimulatedFeed:
     """Slow daily wave plus a seeded pseudo-random jump; renewable energy in a configurable hour window.
-    Deterministic for the same time and seed, so tests and demonstrations are repeatable."""
+    Deterministic for the same time and seed, so tests and demonstrations are repeatable.
+    The default window lies in the trough of the wave (lowest intensity at 00:00 UTC), so "renewable" and "low carbon"
+    agree as they do on a real grid; a window on the peak (11-15) is only used as a counter-example in the experiment."""
 
-    def __init__(self, seed: int = 7, renewable_hours: tuple[int, int] = (11, 15)) -> None:
+    DEFAULT_RENEWABLE_HOURS = (0, 4)
+
+    def __init__(self, seed: int = 7, renewable_hours: tuple[int, int] = DEFAULT_RENEWABLE_HOURS) -> None:
         self.seed, self.renewable_hours = seed, renewable_hours
 
     def read(self, now: datetime) -> Reading:
         h = now.hour + now.minute / 60
-        wave = math.sin((h - 6) / 24 * 2 * math.pi)                          # one slow daily wave, peak at 12:00
+        wave = math.sin((h - 6) / 24 * 2 * math.pi)                          # one slow daily wave, peak at 12:00, trough at 00:00
         slot = int(now.timestamp() // 1800)                                  # new jitter every 30 minutes
         jitter = ((slot * 2654435761 + self.seed * 40503) % 1000) / 1000 - 0.5
         intensity = 330 + 140 * wave + 60 * jitter

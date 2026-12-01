@@ -63,8 +63,8 @@ def run_once(seed: int, days: int, job_seconds: float, immediate: bool, renewabl
 
 
 SCENARIOS = (
-    ("A", "Default simulator: renewable window 11:00-15:00 UTC, which coincides with the peak of the simulated carbon intensity", (11, 15)),
-    ("B", "Coherent trace: renewable window 00:00-05:00 UTC, in the trough of the simulated carbon intensity", (0, 5)),
+    ("A", "Default simulator: renewable window 00:00-04:00 UTC, in the trough of the simulated carbon intensity", SimulatedFeed.DEFAULT_RENEWABLE_HOURS),
+    ("B", "Counter-example (the former default): renewable window 11:00-15:00 UTC, on the peak of the simulated carbon intensity", (11, 15)),
 )
 
 
@@ -103,7 +103,7 @@ The same forecast jobs ({len(LAPTOPS)} laptops, a price update at {" and ".join(
 - **Immediate:** every job runs in the first scheduler step after it exists (no energy awareness).
 - **Adaptive:** the implemented Policy Engine and Job Scheduler decide per step (GREEN runs, AMBER runs when half of the window is left, RED waits for the deadline), with a 15 minute step.
 
-The energy of one job is **assumed**: {POWER_W['standard']:.0f} W (standard pool) x {job_seconds:.0f} s = {POWER_W['standard'] * job_seconds / 3600:.2f} Wh, because the demonstration jobs take milliseconds and say nothing about a production workload. On the eco pool the assumed power is {POWER_W['eco']:.0f} W. Emissions are that energy times the carbon intensity of the sample taken when the job started. The two variants can run different numbers of jobs: a job that is still waiting blocks a new job for the same laptop (one open job per laptop), so the adaptive variant coalesces some price updates into one forecast. That saves energy by itself, so the main comparison is the **carbon intensity at job start** (timing only); emissions per job additionally contain the assumed power difference of the eco pool, and the totals and job counts are shown as well. Two traces are reported because the result depends on one property of the simulator, explained below.
+The energy of one job is **assumed**: {POWER_W['standard']:.0f} W (standard pool) x {job_seconds:.0f} s = {POWER_W['standard'] * job_seconds / 3600:.2f} Wh, because the demonstration jobs take milliseconds and say nothing about a production workload. On the eco pool the assumed power is {POWER_W['eco']:.0f} W. Emissions are that energy times the carbon intensity of the sample taken when the job started. The two variants can run different numbers of jobs: a job that is still waiting blocks a new job for the same laptop (one open job per laptop), so the adaptive variant coalesces some price updates into one forecast. That saves energy by itself, so the main comparison is the **carbon intensity at job start** (timing only); emissions per job additionally contain the assumed power difference of the eco pool, and the totals and job counts are shown as well. Two traces are reported because the result depends on one property of the simulator, explained below: whether the renewable window lies in the trough (A, the default) or on the peak (B, a counter-example) of the simulated intensity.
 
 ## Results (negative = adaptive is cleaner)
 
@@ -113,9 +113,9 @@ The energy of one job is **assumed**: {POWER_W['standard']:.0f} W (standard pool
 
 ## What the results mean
 
-- **Scenario A shows a weakness, not a saving.** In the default simulator the renewable window (11:00 to 15:00) lies on the peak of the simulated carbon intensity. The Policy Engine rule "renewable energy forces GREEN" then makes the scheduler run the waiting jobs at the dirtiest time of the day. The rule is right for a real grid (renewable supply and low intensity go together) but the simulated trace contradicts it. The consequence is that the demonstration feed is not a good basis for a carbon claim, and the default window of the simulator should be moved (open decision, see docs/implementation.md).
-- **Scenario B is the intended behaviour.** When the renewable window lies in the trough, deferred jobs move into it and the intensity at job start falls, at the price of a wait that never exceeds the 24 h window. In this scenario the adaptive variant also runs fewer jobs (see the job counts), because jobs that wait absorb later price updates; that coalescing lowers the total emissions further, but it is a different effect from the timing and is not included in the per-job percentage.
-- **Not general.** Both traces are smooth daily waves with a 24 h period, and the job window is also 24 h; a real grid has weather-driven jumps and the saving would differ. The experiment shows that the mechanism behaves as designed on a coherent trace and exposes where it does not, not what a deployment would save.
+- **Scenario A is the intended behaviour and the default of the simulator.** The renewable window (00:00 to 04:00 UTC) lies in the trough of the simulated carbon intensity, as renewable supply and low intensity go together on a real grid. Deferred jobs move into it and the intensity at job start falls, at the price of a wait that never exceeds the 24 h window. The adaptive variant also runs fewer jobs (see the job counts), because jobs that wait absorb later price updates; that coalescing lowers the total emissions further, but it is a different effect from the timing and is not included in the per-job percentage.
+- **Scenario B is a counter-example, not a recommendation.** It is the former default window (11:00 to 15:00), which lies on the peak of the simulated intensity. The rule "renewable energy forces GREEN" then makes the scheduler run waiting jobs at the dirtiest time of the day and the adaptive variant looks worse than immediate execution. It is kept to show that the saving depends on the signal being coherent: if the renewable flag and the carbon intensity disagree, the policy follows the flag. Nothing in this scenario is used for a carbon claim.
+- **Not general.** Both traces are smooth daily waves with a 24 h period, and the job window is also 24 h; a real grid has weather-driven jumps and the saving would differ. The experiment shows that the mechanism behaves as designed on a coherent trace and exposes where it does not (scenario B), not what a deployment would save.
 - **Only forecast jobs are included.** The assistant and the web tier cannot be deferred; their estimated energy is exposed by the live metrics.
 - **No measurement.** Power per pool is a configured constant; Kepler or a power meter would be needed to replace it (see docs/observability.md).
 """

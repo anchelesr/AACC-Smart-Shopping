@@ -117,7 +117,11 @@ def test_next_level_function_directly():
 def test_simulated_feed_is_deterministic_and_has_a_renewable_window():
     f = SimulatedFeed(seed=3)
     assert f.read(NOW) == f.read(NOW)
-    assert f.read(NOW.replace(hour=12)).renewable and not f.read(NOW.replace(hour=3)).renewable
+    assert f.read(NOW.replace(hour=2)).renewable and not f.read(NOW.replace(hour=12)).renewable
+    # the default window must lie in the trough: lower mean intensity inside it than outside
+    inside = [f.read(NOW.replace(hour=h, minute=0)).intensity for h in range(0, 4)]
+    outside = [f.read(NOW.replace(hour=h, minute=0)).intensity for h in range(4, 24)]
+    assert sum(inside) / len(inside) < sum(outside) / len(outside) - 50
 
 
 def test_electricity_maps_adapter_parses_and_survives_errors():
