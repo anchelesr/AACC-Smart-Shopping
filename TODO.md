@@ -21,12 +21,12 @@ Source of requirements R1–R7: the Teams assignment "Final Project submission".
 
 | ID | Requirement | Status | Evidence | Related Task |
 |---|---|---|---|---|
-| R1 | File with GitHub repository link | IN PROGRESS | `SUBMISSION.txt` has the URL; the revision is not pushed | T001, T006 |
-| R2 | Running system (deployable and operable) | VERIFY | Image built and started on a local base; manifests build and validate; tests on two databases; never deployed on a cluster | T003, T004, T017 |
-| R3 | CI/CD pipeline | VERIFY | `.github/workflows/ci-cd.yml`; `actionlint` clean; never ran on GitHub | T001, T002 |
+| R1 | File with GitHub repository link | IN PROGRESS | Code pushed (GitHub run seen 2026-12-01); `SUBMISSION.txt` has the URL; not submitted | T006 |
+| R2 | Running system (deployable and operable) | VERIFY | Image built and started on a local base; manifests build and validate; tests on two databases; deployed to a kind cluster in CI and smoke-tested (green 2026-12-01, screenshot); not yet run by hand | T003, T004, T017 |
+| R3 | CI/CD pipeline | VERIFY | `.github/workflows/ci-cd.yml`; `actionlint` clean; ran on GitHub: six jobs green on 2026-12-01 (screenshot); package and smoke artifact to confirm | T002 |
 | R4 | Observability and monitoring | VERIFY | `/metrics` (50 families), `deploy/k8s/monitoring` (10 rules, 16-panel dashboard); `promtool` and parser OK; never scraped live | T011 |
 | R5 | Carbon metrics | VERIFY | Estimated energy/emissions in metrics; `docs/carbon-experiment.md` (reproducible); no measurement; weak result on default simulator | T012, T018 |
-| R6a | Dynamic redeployment on Kubernetes | VERIFY | `KubernetesApiCluster` tested against a fake API; manifests: only worker and Ollama evictable; eviction never observed | T003, T004 |
+| R6a | Dynamic redeployment on Kubernetes | VERIFY | `KubernetesApiCluster` tested against a fake API; manifests: only worker and Ollama evictable; eviction and return of the worker asserted by the smoke test that passed in CI (2026-12-01, screenshot); logs and demo evidence not yet seen | T003, T004 |
 | R6b | Dynamic model exchange | VERIFY | `ModelByMode` and router tested with injected transport; no live Ollama | T010 |
 | R7 | Video ≤ 5 min proving the claims | TODO | `docs/video-script.md` written; no recording | T005 |
 | C1 | Project specification | DONE | `docs/project-specification.md` | — |
@@ -55,8 +55,8 @@ Source of requirements R1–R7: the Teams assignment "Final Project submission".
 ## 5. Critical Tasks — P0
 
 ### T001 — Push revision 9 to the GitHub repository
-- [ ] **T001 completed**
-- **Priority:** P0 · **Status:** TODO · **Effort:** S
+- [x] **T001 completed**
+- **Priority:** P0 · **Status:** DONE (2026-12-01: workflow run on GitHub, screenshot of six green checks) · **Effort:** S
 - **Reason:** nothing downstream (CI, GHCR, submission link) works until the code is on GitHub.
 - **Requirement:** R1, R3 · **Files:** whole repository, `SUBMISSION.txt`
 - **Depends on:** none
@@ -66,7 +66,7 @@ Source of requirements R1–R7: the Teams assignment "Final Project submission".
 
 ### T002 — First green run of `ci-cd.yml`
 - [ ] **T002 completed**
-- **Priority:** P0 · **Status:** VERIFY · **Effort:** M (L if fixes are needed)
+- **Priority:** P0 · **Status:** IN PROGRESS — all six jobs green on 2026-12-01 (screenshot) after two fixes (smoke.sh called via bash, optional prometheus_client in a test; smoke test start signal set explicitly); package and `smoke-output` artifact not yet confirmed · **Effort:** M (L if fixes are needed)
 - **Reason:** CI/CD is a required deliverable and the workflow has never run.
 - **Requirement:** R3 · **Files:** `.github/workflows/ci-cd.yml`, `app.yml`, `scripts/smoke.sh`
 - **Depends on:** T001
@@ -76,7 +76,7 @@ Source of requirements R1–R7: the Teams assignment "Final Project submission".
 
 ### T003 — Deploy to a real kind cluster and pass `scripts/smoke.sh`
 - [ ] **T003 completed**
-- **Priority:** P0 · **Status:** VERIFY · **Effort:** L
+- **Priority:** P0 · **Status:** IN PROGRESS — the CI job `Deploy to kind and verify the adaptation` passed on 2026-12-01 (screenshot; the script exits non-zero on any failure); not yet run by hand with `demo-up.sh` · **Effort:** L
 - **Reason:** "running system" and "dynamic redeployment" have no proof until a cluster runs them.
 - **Requirement:** R2, R6a · **Files:** `scripts/demo-up.sh`, `smoke.sh`, `deploy/k8s/**`, `deploy/kind/kind-config.yaml`
 - **Depends on:** a machine with Docker, kind, kubectl
@@ -86,7 +86,7 @@ Source of requirements R1–R7: the Teams assignment "Final Project submission".
 
 ### T004 — Observe and record the eviction (taint → worker moves)
 - [ ] **T004 completed**
-- **Priority:** P0 · **Status:** VERIFY · **Effort:** M
+- **Priority:** P0 · **Status:** IN PROGRESS — smoke step 4 (worker evicted to the eco pool and back) is part of the passing CI job; controller logs, `demo-evidence.txt` and the overdue-jobs check not yet seen · **Effort:** M
 - **Reason:** the central dynamic-behaviour claim.
 - **Requirement:** R6a · **Files:** `src/shopping/placement.py`, `deploy/k8s/base/worker.yaml`, `rbac.yaml`
 - **Depends on:** T003
@@ -214,9 +214,9 @@ Source of requirements R1–R7: the Teams assignment "Final Project submission".
 | Manifests | `kustomize build deploy/k8s/overlays/ollama \| kubeconform -strict -kubernetes-version 1.31.0` | DONE |
 | Prometheus files | `promtool check rules deploy/k8s/monitoring/rules.yml` | DONE |
 | Workflow syntax | `actionlint .github/workflows/*.yml` | DONE |
-| Real CI run | Actions tab | TODO (T002) |
-| Cluster smoke test | `scripts/smoke.sh` | TODO (T003) |
-| Eviction and RBAC | `scripts/demo-scenario.sh` + controller logs | TODO (T004) |
+| Real CI run | Actions tab; six green checks on 2026-12-01 (screenshot) | IN PROGRESS (T002: confirm package and artifact) |
+| Cluster smoke test | `scripts/smoke.sh` in CI on kind, job green 2026-12-01 | IN PROGRESS (T003: also by hand) |
+| Eviction and RBAC | smoke step 4 passed in CI; `scripts/demo-scenario.sh` + controller logs still to check | IN PROGRESS (T004) |
 | Model exchange | `/ops/traces` in GREEN, AMBER, RED | TODO (T010) |
 | Live monitoring | Prometheus targets, Grafana panels | TODO (T011) |
 | Carbon experiment | `python scripts/carbon_experiment.py` + diff | DONE; decision open (T012) |
