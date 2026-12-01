@@ -76,7 +76,7 @@ Source of requirements R1–R7: the Teams assignment "Final Project submission".
 
 ### T003 — Deploy to a real kind cluster and pass `scripts/smoke.sh`
 - [ ] **T003 completed**
-- **Priority:** P0 · **Status:** IN PROGRESS — the CI job `Deploy to kind and verify the adaptation` passed on 2026-12-01 (screenshot; the script exits non-zero on any failure); not yet run by hand with `demo-up.sh` · **Effort:** L
+- **Priority:** P0 · **Status:** IN PROGRESS — CI job `Deploy to kind and verify the adaptation` passed (2026-12-01, screenshot) and `demo-up.sh` deployed the whole system on a local kind cluster (all deployments ready); `bash scripts/smoke.sh` not yet run by hand · **Effort:** L
 - **Reason:** "running system" and "dynamic redeployment" have no proof until a cluster runs them.
 - **Requirement:** R2, R6a · **Files:** `scripts/demo-up.sh`, `smoke.sh`, `deploy/k8s/**`, `deploy/kind/kind-config.yaml`
 - **Depends on:** a machine with Docker, kind, kubectl
@@ -85,8 +85,8 @@ Source of requirements R1–R7: the Teams assignment "Final Project submission".
 - **Verification:** saved terminal output.
 
 ### T004 — Observe and record the eviction (taint → worker moves)
-- [ ] **T004 completed**
-- **Priority:** P0 · **Status:** IN PROGRESS — smoke step 4 (worker evicted to the eco pool and back) is part of the passing CI job; controller logs, `demo-evidence.txt` and the overdue-jobs check not yet seen · **Effort:** M
+- [x] **T004 completed**
+- **Priority:** P0 · **Status:** DONE (2026-12-01: `demo-scenario.sh --auto` on a local kind cluster: worker moved to the eco pool in AMBER and back to standard, real taints, `shopping_forecast_jobs_overdue` 0, no `error`/`forbidden` in the controller log; `demo-evidence.txt` saved by the authors; the list of placement decisions was seen only in part) · **Effort:** M
 - **Reason:** the central dynamic-behaviour claim.
 - **Requirement:** R6a · **Files:** `src/shopping/placement.py`, `deploy/k8s/base/worker.yaml`, `rbac.yaml`
 - **Depends on:** T003
@@ -123,7 +123,7 @@ Source of requirements R1–R7: the Teams assignment "Final Project submission".
 
 ### T011 — Verify Prometheus and Grafana on the live cluster
 - [ ] **T011 completed**
-- **Status:** VERIFY · **Effort:** M · **Requirement:** R4 · **Files:** `deploy/k8s/monitoring/**`
+- **Status:** IN PROGRESS — 2026-12-01 screenshots from the local cluster: Grafana dashboard shows live data in all panels seen (mode, target, overdue jobs, emissions estimate, carbon curve, assistant routes, latency, 4 pods answering); defects found and fixed in `dashboards/shopping.json` (AMBER shown in green, raw label as table header, p95 resolution note), the fix is not yet checked on the cluster; Prometheus targets and rules pages not yet seen · **Effort:** M · **Requirement:** R4 · **Files:** `deploy/k8s/monitoring/**`
 - **Depends on:** T003
 - **Steps:** [ ] port-forward Prometheus: targets page shows api, worker, controller `UP`; [ ] rules page loads 10 rules; [ ] Grafana opens the dashboard without login; [ ] run the scenario and check every panel changes (mode, placement, worker node table, estimates).
 - **Acceptance:** [ ] no panel is "No data" during the scenario (or the panel is fixed/removed); [ ] worker node table updates after eviction.

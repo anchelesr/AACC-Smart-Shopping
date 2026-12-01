@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
+import time
 from typing import Any, Iterable
 
 from .schema import DDL, to_postgres
@@ -29,10 +30,20 @@ def translate(sql: str) -> str:
 class PgConnection:
     """sqlite3-like wrapper around a psycopg connection."""
 
-    def __init__(self, dsn: str) -> None:
+    CONNECT_ATTEMPTS = 15                    # at start the name or the server may not be reachable yet (seen on a fresh kind cluster:
+    CONNECT_DELAY_S = 2.0                    # "failed to resolve host 'postgres'"); a short retry avoids a pod restart
+
+    def __init__(self, dsn: str, sleep=time.sleep) -> None:
         import psycopg                       # imported lazily: only the PostgreSQL back end needs it
         self._psycopg = psycopg
-        self.raw = psycopg.connect(dsn)
+        for attempt in range(1, self.CONNECT_ATTEMPTS + 1):
+            try:
+                self.raw = psycopg.connect(dsn)
+                break
+            except psycopg.OperationalError:
+                if attempt == self.CONNECT_ATTEMPTS:
+                    raise
+                sleep(self.CONNECT_DELAY_S)
         self.raw.autocommit = False
 
     def execute(self, sql: str, params: Iterable[Any] = ()):
