@@ -31,6 +31,14 @@ def test_specifications_are_in_catalogue_detail_and_compare(demo):
     assert [r["specs"]["ram_gb"] for r in rows] == [16, 32, 8] and all(1.0 <= r["specs"]["rating"] <= 5.0 for r in rows)
 
 
+def test_ports_display_and_software_specifications(demo):
+    c, _, _ = demo
+    specs = {p["id"]: p["specs"] for p in c.call("GET", "/products")[1]}
+    assert specs["lap-004"]["usb_total"] == 5 and specs["lap-004"]["gpu_type"] == "dedicated" and specs["lap-001"]["gpu_type"] == "integrated"
+    assert specs["lap-003"]["usb_a"] == 0 and specs["lap-003"]["touchscreen"] is True and specs["lap-005"]["os"] == "ChromeOS"
+    assert all(s["refresh_hz"] >= 60 and "x" in s["resolution"] and isinstance(s["hdmi"], bool) and isinstance(s["sd_card"], bool) for s in specs.values())
+
+
 def test_recommendation_cases_are_unchanged_by_the_longer_history(demo):
     c, _, _ = demo
     assert c.call("GET", "/products/lap-001/insights")[1]["recommendation"]["action"] == "BUY_NOW"

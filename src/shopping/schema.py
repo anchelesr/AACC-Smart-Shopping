@@ -65,7 +65,8 @@ CREATE TABLE IF NOT EXISTS market_signals (id INTEGER PRIMARY KEY AUTOINCREMENT,
                                            mentions INTEGER NOT NULL, sources INTEGER NOT NULL, window_days INTEGER NOT NULL, active INTEGER NOT NULL, samples TEXT);
 CREATE TABLE IF NOT EXISTS market_events (id INTEGER PRIMARY KEY AUTOINCREMENT, topic TEXT NOT NULL, category TEXT, note TEXT, valid_until TEXT NOT NULL, set_by TEXT, set_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS product_specs (laptop_id TEXT PRIMARY KEY, ram_gb INTEGER, ssd_gb INTEGER, cpu TEXT, gpu TEXT, screen_in REAL, weight_kg REAL,
-    battery_wh INTEGER, rating REAL, reviews INTEGER, launch_date TEXT, synthetic INTEGER NOT NULL DEFAULT 1);
+    battery_wh INTEGER, rating REAL, reviews INTEGER, launch_date TEXT, synthetic INTEGER NOT NULL DEFAULT 1,
+    usb_a INTEGER, usb_c INTEGER, hdmi INTEGER, sd_card INTEGER, refresh_hz INTEGER, resolution TEXT, os TEXT, touchscreen INTEGER);
 CREATE TABLE IF NOT EXISTS price_events (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL, title_en TEXT NOT NULL, title_sk TEXT NOT NULL, starts_on TEXT NOT NULL,
     ramp_days INTEGER NOT NULL DEFAULT 0, hold_days INTEGER NOT NULL DEFAULT 0, decay_days INTEGER NOT NULL DEFAULT 0, residual REAL NOT NULL DEFAULT 0,
     driver TEXT NOT NULL DEFAULT 'flat', effect_pct REAL NOT NULL DEFAULT 0, effect_per_unit REAL NOT NULL DEFAULT 0, min_ram_gb INTEGER NOT NULL DEFAULT 0,

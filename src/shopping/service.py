@@ -91,8 +91,8 @@ class ShoppingService:
                 "future": fc_detail, "recommendation": rec, "market": {"signals": current_signals(self.db, now), "notice": NOTICE}, "generated_at": iso(now)}
 
     def compare(self, ids: list[str]) -> list[dict]:
-        if not 2 <= len(ids) <= 3:
-            raise ValueError("compare needs two or three laptop ids")
+        if not 2 <= len(ids) <= 6:
+            raise ValueError("compare needs two to six laptop ids")
         rows = []
         for lid in ids:
             ins = self.insights(lid)

@@ -72,3 +72,6 @@ body.ops main, body.ops header, body.ops footer { max-width:1500px; }
 .chart .evt { stroke:var(--wait); stroke-width:1.5; stroke-dasharray:3 3; } .chart text.evtl { fill:var(--wait); font-weight:700; }
 .row.tight button[aria-pressed="true"] { font-weight:700; }
 .tag { margin-left:6px; }
+.specs.two { display:grid; grid-template-columns:1fr 1fr; gap:4px 28px; } .specs.two .spec-item { display:flex; justify-content:space-between; gap:12px; border-bottom:1px solid var(--line); padding:5px 0; } .specs.two dt { margin:0; } @media (max-width:520px) { .specs.two { grid-template-columns:1fr; } }
+.spec-filter { border:1px solid var(--line); border-radius:8px; margin:6px 0 10px; display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; } .spec-filter legend { font-weight:600; padding:0 6px; }
+.spec-table { border-collapse:collapse; width:100%; min-width:max-content; } .spec-table th, .spec-table td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:top; } .spec-table tbody th { color:var(--muted); font-weight:600; white-space:nowrap; position:sticky; left:0; background:var(--card); } .spec-table td.bestval { color:var(--buy); font-weight:700; }

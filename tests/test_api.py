@@ -78,7 +78,7 @@ def test_compare(api):
     c, _, _ = api
     code, rows, _ = c.call("GET", "/products/compare?ids=lap-001,lap-002,lap-003")
     assert code == 200 and [r["product"]["id"] for r in rows] == ["lap-001", "lap-002", "lap-003"]
-    assert c.call("GET", "/products/compare?ids=lap-001")[0] == 400 and c.call("GET", "/products/compare?ids=a,b,c,d")[0] == 400
+    assert c.call("GET", "/products/compare?ids=lap-001")[0] == 400 and c.call("GET", "/products/compare?ids=a,b,c,d,e,f,g")[0] == 400
 
 
 def test_assistant_answer_names_route_model_mode_and_language(api):

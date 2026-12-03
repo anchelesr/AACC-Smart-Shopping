@@ -19,6 +19,16 @@ SPECS = {
     "lap-006": (16, 512, "Ryzen 5 (synthetic)", "Integrated", 15.6, 1.70, 56, 4.2, 960, 365),
 }
 
+# Ports, display and software (synthetic): usb_a, usb_c, hdmi, sd_card (0/1), refresh_hz, resolution, os, touchscreen (0/1)
+EXTRA = {
+    "lap-001": (1, 2, 1, 0, 60, "1920x1200", "Windows 11", 0),
+    "lap-002": (2, 2, 1, 1, 120, "2560x1600", "Windows 11 Pro", 0),
+    "lap-003": (0, 2, 0, 0, 60, "1920x1200", "Windows 11", 1),
+    "lap-004": (2, 3, 1, 1, 120, "3840x2400", "Windows 11 Pro", 0),
+    "lap-005": (2, 1, 1, 1, 60, "1920x1080", "ChromeOS", 1),
+    "lap-006": (3, 1, 1, 1, 60, "1920x1080", "Windows 11 Pro", 0),
+}
+
 # Seeded scenarios. starts_days_ago is relative to the moment of seeding. effect = effect_pct + effect_per_unit * units, where units is
 # the RAM in GB (driver "ram"), the SSD in units of 100 GB (driver "ssd") or 0 (driver "flat"). Values are fractions (0.003 = 0.3 %).
 # The effect ramps up over ramp_days, holds for hold_days, decays over decay_days to `residual` (share of the effect that stays).
@@ -87,9 +97,9 @@ def seed_specs(db, now: datetime) -> int:
         for lid, (ram, ssd, cpu, gpu, screen, weight, battery, rating, reviews, age) in SPECS.items():
             if db.execute("SELECT 1 FROM product_specs WHERE laptop_id=?", (lid,)).fetchone():
                 continue
-            db.execute("""INSERT INTO product_specs (laptop_id, ram_gb, ssd_gb, cpu, gpu, screen_in, weight_kg, battery_wh, rating, reviews, launch_date, synthetic)
-                          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)""",
-                       (lid, ram, ssd, cpu, gpu, screen, weight, battery, rating, reviews, (now.date() - timedelta(days=age)).isoformat()))
+            db.execute("""INSERT INTO product_specs (laptop_id, ram_gb, ssd_gb, cpu, gpu, screen_in, weight_kg, battery_wh, rating, reviews, launch_date, synthetic,
+                          usb_a, usb_c, hdmi, sd_card, refresh_hz, resolution, os, touchscreen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                       (lid, ram, ssd, cpu, gpu, screen, weight, battery, rating, reviews, (now.date() - timedelta(days=age)).isoformat(), *EXTRA[lid]))
             n += 1
     return n
 
@@ -111,7 +121,8 @@ def seed_events(db, now: datetime) -> int:
 
 EVENT_COLUMNS = ("id", "code", "title_en", "title_sk", "starts_on", "ramp_days", "hold_days", "decay_days", "residual", "driver", "effect_pct",
                  "effect_per_unit", "min_ram_gb", "source", "simulated", "created_at")
-SPEC_COLUMNS = ("laptop_id", "ram_gb", "ssd_gb", "cpu", "gpu", "screen_in", "weight_kg", "battery_wh", "rating", "reviews", "launch_date", "synthetic")
+SPEC_COLUMNS = ("laptop_id", "ram_gb", "ssd_gb", "cpu", "gpu", "screen_in", "weight_kg", "battery_wh", "rating", "reviews", "launch_date", "synthetic",
+                "usb_a", "usb_c", "hdmi", "sd_card", "refresh_hz", "resolution", "os", "touchscreen")
 
 
 def load_events(db) -> list[dict]:
@@ -124,4 +135,8 @@ def load_specs(db, laptop_id: str) -> Optional[dict]:
         return None
     d = dict(zip(SPEC_COLUMNS, row))
     d["synthetic"] = bool(d["synthetic"])
+    for k in ("hdmi", "sd_card", "touchscreen"):
+        d[k] = bool(d[k])
+    d["usb_total"] = (d["usb_a"] or 0) + (d["usb_c"] or 0)
+    d["gpu_type"] = "integrated" if str(d["gpu"]).lower().startswith("integrated") else "dedicated"
     return d

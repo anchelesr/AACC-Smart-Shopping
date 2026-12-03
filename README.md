@@ -131,7 +131,7 @@ PYTHONPATH=src python scripts/carbon_experiment.py   # adaptive against immediat
 
 Open the page of the running application (`http://127.0.0.1:8080`). The shopper needs no knowledge of the API; the language can be switched between Slovak and English (SK/EN) at any time, and the energy banner under the title shows the current operating mode on every page. The screenshots below are produced by `python scripts/ui_screenshots.py` (Playwright, headless Chromium) from the running application; the energy signal in them is **simulated** (set with `PUT /ops/simulation`), the prices are synthetic and the energy and emission figures are estimates.
 
-1. **Catalogue.** Search by brand or model, filter by brand and maximum price, sort by price or name. Each card shows the best offer, the number of shops and the age of the price. Tick up to three laptops to compare them.
+1. **Catalogue.** Search by brand or model, filter by brand and a price range, and by specifications (RAM, SSD, screen size, weight, battery, rating, number of USB and USB-C ports, graphics type, refresh rate, operating system, touchscreen, SD reader, HDMI); sort by price, name, rating or RAM. Each card shows the best offer, the number of shops and the age of the price. Tick up to three laptops to compare them.
 
    ![Catalogue in GREEN mode](docs/evidence/ui/green-1-catalog.png)
 
@@ -139,7 +139,7 @@ Open the page of the running application (`http://127.0.0.1:8080`). The shopper 
 
    ![Detail with a budget in GREEN mode](docs/evidence/ui/green-2-detail-budget.png)
 
-3. **Comparison.** Up to three laptops side by side: price, shops, reference, difference to the reference, forecast and recommendation.
+3. **Comparison.** Up to six laptops side by side: price, shop, rating, reference, difference to the reference, forecast and recommendation in cards, and a table of specifications (RAM, SSD, processor, graphics, screen, weight, battery, launch date) in which the shopper chooses the rows; the best value of a row is marked.
 
    ![Comparison](docs/evidence/ui/green-3-compare.png)
 

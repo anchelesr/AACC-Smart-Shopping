@@ -99,6 +99,20 @@ def test_shopper_scenario_in_green_and_red(server):
     assert "3 shops" in page.inner_text(".grid .card") and "ago" in page.inner_text(".grid .card")
     page.select_option("#f-brand", ""); page.fill("#f-max", ""); page.press("#f-max", "Tab"); expect(page.locator(".grid .card")).to_have_count(6)
 
+    # 1b. filters on specifications (ranges and minimums), combined with the others; reset restores the full list
+    page.click("#adv-sum")
+    page.select_option("#a-ram", "16"); expect(page.locator(".grid .card")).to_have_count(4)
+    page.select_option("#a-ssd", "1024"); expect(page.locator(".grid .card")).to_have_count(2)
+    page.select_option("#a-ssd", ""); page.select_option("#a-ram", "")
+    page.select_option("#a-usbMin", "5"); expect(page.locator(".grid .card")).to_have_count(1)
+    assert "Beta Creator 15" in page.inner_text(".grid .card") and "5 USB" in page.inner_text(".grid .card") and "active" in page.inner_text("#adv-sum")
+    page.select_option("#a-usbMin", ""); page.select_option("#a-gpu", "dedicated"); expect(page.locator(".grid .card")).to_have_count(2)
+    page.fill("#a-wMax", "2"); page.press("#a-wMax", "Tab"); expect(page.locator(".grid .card")).to_have_count(1)         # dedicated graphics and up to 2 kg
+    page.fill("#a-priceMin", "1700"); page.press("#a-priceMin", "Tab"); expect(page.locator(".grid .card")).to_have_count(0)
+    page.click("#adv-reset"); expect(page.locator(".grid .card")).to_have_count(6)
+    page.select_option("#f-sort", "ram"); expect(page.locator(".grid .card h2 >> nth=0")).to_contain_text("Beta Creator 15")
+    page.select_option("#f-sort", "price"); expect(page.locator(".grid .card")).to_have_count(6)
+
     # 2. detail: offers, history chart with reference, forecast with model and age, recommendation
     page.goto(base + "/#/laptop/lap-001")
     page.wait_for_selector("svg.chart")
@@ -137,18 +151,31 @@ def test_shopper_scenario_in_green_and_red(server):
     page.wait_for_selector("td >> text=read")
     expect(page.locator("nav .count")).to_have_count(0)
 
-    # 3. comparison of three laptops side by side
+    # 3. comparison: up to six laptops, price/shop/rating/advice in the cards, specifications in a table with a filter
     page.goto(base + "/#/"); page.reload(); page.wait_for_selector(".grid .card")
     boxes = page.locator(".grid input[type=checkbox]")
     for i in range(3):
         boxes.nth(i).check()
-    assert boxes.nth(3).is_disabled()                        # at most three
     page.click("a:has-text('Compare side by side')")
     page.wait_for_selector(".compare .col")
     assert page.locator(".compare .col").count() == 3
-    cmp_text = page.inner_text(".compare")
-    assert "RAM" in cmp_text and "SSD storage" in cmp_text and "Rating" in cmp_text and "Battery" in cmp_text and "Price per GB of RAM" in cmp_text
-    assert page.locator(".compare dd.bestval").count() >= 3 and "best" in page.inner_text(".compare dd.bestval >> nth=0")     # best value per row is marked in words, not only by colour
+    cards_text = page.inner_text(".compare")
+    assert "Rating" in cards_text and "Price per GB of RAM" in cards_text and "Best offer" in cards_text and "RAM" not in cards_text.replace("Price per GB of RAM", "")   # specifications are not in the cards
+    assert page.locator(".compare dd.bestval").count() >= 2 and "best" in page.inner_text(".compare dd.bestval >> nth=0")     # best value is marked in words, not only by colour
+    assert page.locator("#spec-table thead th").count() == 4 and page.locator("#spec-table tbody tr").count() == 15
+    tbl = page.inner_text("#spec-table")
+    assert "RAM" in tbl and "SSD storage" in tbl and "Battery" in tbl and "Weight" in tbl and "Rating" not in tbl and "reviews" not in tbl and "shop-" not in tbl
+    assert page.locator("#spec-table td.bestval").count() >= 3
+    page.uncheck("input[data-spec=ram]"); expect(page.locator("#spec-table tbody tr")).to_have_count(14)    # filter: choose which specifications are in the table
+    page.click("#spec-none"); expect(page.locator("#spec-table")).to_have_count(0)
+    page.click("#spec-all"); expect(page.locator("#spec-table tbody tr")).to_have_count(15)
+    page.go_back(); page.wait_for_selector(".grid .card")
+    for i in range(3, 6):
+        boxes.nth(i).check()
+    assert all(not boxes.nth(i).is_disabled() for i in range(6))
+    page.click("a:has-text('Compare side by side')")
+    page.wait_for_selector(".compare .col")
+    assert page.locator(".compare .col").count() == 6 and page.locator("#spec-table thead th").count() == 7
 
     # 7. language switch and keyboard access
     page.click("#lang button[data-lang=sk]")

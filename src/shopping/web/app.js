@@ -42,7 +42,7 @@ const L = {
   results: ["{0} laptop(s)", "Počet notebookov: {0}"], none: ["No laptop matches the filters.", "Filtrom nevyhovuje žiadny notebook."],
   bestOffer: ["Best offer", "Najlepšia ponuka"], atShop: ["at {0}", "v obchode {0}"], shops: ["{0} shops", "{0} obchodov"], shopsOne: ["1 shop", "1 obchod"],
   priceAge: ["price seen {0}", "cena zistená {0}"], noOffer: ["no offer", "bez ponuky"], details: ["Details", "Detail"], compareChk: ["Compare", "Porovnať"],
-  compareBar: ["Selected for comparison: {0} of 3", "Vybrané na porovnanie: {0} z 3"], openCompare: ["Compare side by side", "Porovnať vedľa seba"], clear: ["Clear", "Zrušiť výber"],
+  compareBar: ["Selected for comparison: {0} of {1}", "Vybrané na porovnanie: {0} z {1}"], openCompare: ["Compare side by side", "Porovnať vedľa seba"], clear: ["Clear", "Zrušiť výber"],
   ago: ["{0} ago", "pred {0}"], min: ["min", "min"], hr: ["h", "h"], day: ["d", "d"],
   back: ["← Back to laptops", "← Späť na notebooky"], offers: ["Offers from shops", "Ponuky z obchodov"], shop: ["Shop", "Obchod"], price: ["Price", "Cena"], observed: ["Observed", "Zistené"],
   history: ["Last 30 days", "Posledných 30 dní"], histAlt: ["Daily lowest price over the last 30 days, with the reference price", "Najnižšia denná cena za posledných 30 dní s referenčnou cenou"],
@@ -70,7 +70,7 @@ const L = {
   laptop: ["Laptop", "Notebook"], now: ["Now", "Teraz"], status: ["Status", "Stav"], actions: ["Actions", "Akcie"],
   alertsTitle: ["Alerts", "Upozornenia"], noAlerts: ["No alerts yet.", "Zatiaľ žiadne upozornenia."], alertText: ["{0} reached {1} at {2} (your target: {3}).", "{0} dosiahol {1} v obchode {2} (váš cieľ: {3})."],
   markRead: ["Mark as read", "Označiť ako prečítané"], markAll: ["Mark all as read", "Označiť všetko ako prečítané"], newAlert: ["new", "nové"], readAlert: ["read", "prečítané"], unread: ["unread alerts", "neprečítané upozornenia"],
-  compareTitle: ["Compare laptops", "Porovnanie notebookov"], pickMore: ["Pick two or three laptops in the catalogue to compare them.", "Vyberte v katalógu dva alebo tri notebooky na porovnanie."],
+  compareTitle: ["Compare laptops", "Porovnanie notebookov"], pickMore: ["Pick two to six laptops in the catalogue to compare them.", "Vyberte v katalógu dva až šesť notebookov na porovnanie."],
   cmpLowest: ["Lowest price", "Najnižšia cena"], cmpShop: ["Shop", "Obchod"], cmpShops: ["Shops with an offer", "Obchody s ponukou"], cmpRef: ["30-day reference", "30-dňová referencia"], cmpDelta: ["Price vs reference", "Cena voči referencii"],
   cmpFc: ["7-day forecast", "7-dňová predpoveď"], cmpAdvice: ["Recommendation", "Odporúčanie"], cmpRemove: ["Remove {0}", "Odstrániť {0}"], removeShort: ["Remove", "Odstrániť"], openDetail: ["Open details", "Otvoriť detail"],
   r_few: ["too few observation days for a reliable reference", "príliš málo dní pozorovaní pre spoľahlivú referenciu"], r_fall: ["a fall is expected within seven days", "do siedmich dní sa očakáva pokles"],
@@ -89,6 +89,15 @@ const L = {
   histStats: ["{0} to {1}: from {2} to {3} ({4} %), lowest {5}, highest {6}.", "{0} až {1}: z {2} na {3} ({4} %), najnižšia {5}, najvyššia {6}."], histNone: ["No price history for this period.", "Pre toto obdobie nie je história cien."],
   eventsTitle: ["Simulated market events in this period", "Simulované trhové udalosti v tomto období"], eventsNote: ["Events are simulated scenarios that move the synthetic prices; they are not real news.", "Udalosti sú simulované scenáre, ktoré posúvajú syntetické ceny; nejde o skutočné správy."],
   simulated: ["SIMULATED", "SIMULOVANÉ"], evEffect: ["effect on this laptop {0} %", "vplyv na tento notebook {0} %"], evOngoing: ["started before this period", "začala pred týmto obdobím"],
+  specTableTitle: ["Specification comparison", "Porovnanie parametrov"], specShow: ["Specifications shown in the table", "Parametre zobrazené v tabuľke"], specCol: ["Specification", "Parameter"],
+  specAll: ["All", "Všetky"], specNone: ["None", "Žiadne"], specEmpty: ["Select at least one specification to show the table.", "Vyberte aspoň jeden parameter, aby sa zobrazila tabuľka."],
+  specUsb: ["USB ports (A + C)", "USB porty (A + C)"], specUsbA: ["USB-A ports", "USB-A porty"], specUsbC: ["USB-C ports", "USB-C porty"], specHdmi: ["HDMI port", "HDMI port"], specSd: ["SD card reader", "Čítačka SD kariet"],
+  specRefresh: ["Refresh rate", "Obnovovacia frekvencia"], specRes: ["Resolution", "Rozlíšenie"], specOs: ["Operating system", "Operačný systém"], specTouch: ["Touchscreen", "Dotykový displej"], yes: ["yes", "áno"], no: ["no", "nie"],
+  moreFilters: ["More filters (specifications)", "Ďalšie filtre (parametre)"], activeFilters: ["{0} active", "{0} aktívne"], resetFilters: ["Reset filters", "Zrušiť filtre"], priceMin: ["Minimum price (EUR)", "Minimálna cena (EUR)"],
+  fRam: ["RAM at least", "RAM aspoň"], fSsd: ["SSD at least", "SSD aspoň"], fScrMin: ["Screen from (inch)", "Displej od (palce)"], fScrMax: ["Screen up to (inch)", "Displej do (palce)"], fWeight: ["Weight up to (kg)", "Hmotnosť do (kg)"],
+  fBattery: ["Battery at least (Wh)", "Batéria aspoň (Wh)"], fRating: ["Rating at least", "Hodnotenie aspoň"], fUsb: ["USB ports at least", "USB portov aspoň"], fUsbC: ["USB-C ports at least", "USB-C portov aspoň"],
+  fGpu: ["Graphics", "Grafika"], gpuAny: ["Any", "Akákoľvek"], gpuIntegrated: ["Integrated", "Integrovaná"], gpuDedicated: ["Dedicated", "Dedikovaná"], fHz: ["Refresh rate at least (Hz)", "Obnovovacia frekvencia aspoň (Hz)"],
+  fOs: ["Operating system", "Operačný systém"], fAny: ["Any", "Akýkoľvek"], fNeed: ["Must have", "Musí mať"], sortRating: ["Rating, best first", "Hodnotenie, najlepšie prvé"], sortRam: ["RAM, most first", "RAM, najviac prvé"],
   opSignIn: ["Operator console", "Operátorská konzola"], opToken: ["Operator token", "Operátorský token"], opGo: ["Sign in", "Prihlásiť"],
 };
 const REASONS = {
@@ -114,7 +123,7 @@ const when = (iso) => { const d = parseTime(iso); return isNaN(d) ? String(iso) 
 // ------------------------------------------------------------------ state and api
 const device = (() => { let d = store.get("device"); if (!d) { d = (crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(/x/g, () => Math.floor(Math.random() * 16).toString(16))); store.set("device", d); } return d; })();
 const session = "s-" + Math.random().toString(16).slice(2, 10);
-const state = { range: "30d", picked: [], status: null, unread: 0, estimate: null, budget: "", brands: "", chat: {}, filters: { q: "", brand: "", max: "", sort: "price" }, allBrands: null, opsToken: "" };
+const state = { range: "30d", picked: [], status: null, unread: 0, estimate: null, budget: "", brands: "", chat: {}, filters: { q: "", brand: "", max: "", sort: "price", adv: { priceMin: "", ram: "", ssd: "", scrMin: "", scrMax: "", wMax: "", batMin: "", ratMin: "", usbMin: "", usbcMin: "", gpu: "", hzMin: "", os: "", touch: false, sd: false, hdmi: false } }, allBrands: null, opsToken: "" };
 
 async function api(method, path, body, ops) {
   const headers = { "X-Device-Id": device };
@@ -187,34 +196,65 @@ const monthYear = (d) => new Date(d + "T00:00:00").toLocaleDateString(lang === "
 const shortDate = (d) => new Date(d + "T00:00:00").toLocaleDateString(lang === "sk" ? "sk-SK" : "en-GB", { day: "numeric", month: "numeric" });
 
 // ------------------------------------------------------------------ catalogue
+const MAX_PICK = 6;
 const name = (p) => `${p.brand} ${p.model}`;
 const num = (x) => String(x).replace(".", lang === "sk" ? "," : ".");
 const gb = (x) => (x >= 1024 && x % 1024 === 0 ? x / 1024 + " TB" : x + " GB");
-const specLine = (sp) => `${gb(sp.ram_gb)} RAM · ${gb(sp.ssd_gb)} SSD · ${num(sp.screen_in)}" · ★ ${num(sp.rating)}`;
+const specLine = (sp) => `${gb(sp.ram_gb)} RAM · ${gb(sp.ssd_gb)} SSD · ${num(sp.screen_in)}" · ${sp.usb_total} USB · ★\u00a0${num(sp.rating)}`;
+const yn = (v) => (v ? t("yes") : t("no"));
+const pixels = (r) => { const m = /^(\d+)x(\d+)$/.exec(r || ""); return m ? Number(m[1]) * Number(m[2]) : null; };
 function togglePick(id, on) {
   const i = state.picked.indexOf(id);
-  if (on && i < 0 && state.picked.length < 3) state.picked.push(id);
+  if (on && i < 0 && state.picked.length < MAX_PICK) state.picked.push(id);
   if (!on && i >= 0) state.picked.splice(i, 1);
 }
 async function viewCatalog() {
-  if (!state.allBrands) state.allBrands = [...new Set((await api("GET", "/products")).map((x) => x.brand))].sort();
+  if (!state.allBrands) { const all = await api("GET", "/products"); state.allBrands = [...new Set(all.map((x) => x.brand))].sort(); state.allSpecs = all.map((x) => x.specs).filter(Boolean); }
   const f = state.filters;
   const q = h("input", { type: "search", id: "f-q", value: f.q });
   const brand = h("select", { id: "f-brand" }, h("option", { value: "" }, t("allBrands")), state.allBrands.map((b) => h("option", { value: b, selected: b === f.brand }, b)));
   const max = h("input", { type: "number", id: "f-max", min: "0", step: "50", inputmode: "numeric", value: f.max });
-  const sort = h("select", { id: "f-sort" }, [["price", "sortAsc"], ["price_desc", "sortDesc"], ["name", "sortName"]].map(([v, k]) => h("option", { value: v, selected: v === f.sort }, t(k))));
+  const sort = h("select", { id: "f-sort" }, [["price", "sortAsc"], ["price_desc", "sortDesc"], ["name", "sortName"], ["rating", "sortRating"], ["ram", "sortRam"]].map(([v, k]) => h("option", { value: v, selected: v === f.sort }, t(k))));
   const count = h("div", { class: "muted", role: "status" }), grid = h("div", { class: "grid" }), bar = h("div");
   const field = (label, el) => h("label", { class: "field" }, h("span", {}, label), el);
+  // advanced filters on the specifications: [key, label, kind, options]; "min"/"max" compare numbers, "eq" compares text, "flag" must be present
+  const A = f.adv, advEls = {};
+  const sel = (key, vals, fmt) => { const e = h("select", { id: "a-" + key }, h("option", { value: "" }, t("fAny")), vals.map((v) => h("option", { value: v, selected: String(v) === A[key] }, fmt ? fmt(v) : v))); advEls[key] = e; return e; };
+  const numIn = (key, step) => { const e = h("input", { type: "number", id: "a-" + key, min: "0", step, inputmode: "decimal", value: A[key] }); advEls[key] = e; return e; };
+  const flag = (key, label) => { const e = h("input", { type: "checkbox", id: "a-" + key, checked: !!A[key] }); advEls[key] = e; return h("label", { class: "check" }, e, label); };
+  const osList = [...new Set((state.allSpecs || []).map((x) => x.os))].sort();
+  const adv = h("details", { class: "card adv", id: "adv", open: Object.values(A).some((v) => v !== "" && v !== false) }, h("summary", { id: "adv-sum" }, t("moreFilters")),
+    h("div", { class: "row end" }, field(t("priceMin"), numIn("priceMin", "50")), field(t("fRam"), sel("ram", [8, 16, 32, 64], (v) => v + " GB")), field(t("fSsd"), sel("ssd", [256, 512, 1024, 2048], gb)),
+      field(t("fScrMin"), numIn("scrMin", "0.1")), field(t("fScrMax"), numIn("scrMax", "0.1")), field(t("fWeight"), numIn("wMax", "0.1")), field(t("fBattery"), numIn("batMin", "5")),
+      field(t("fRating"), sel("ratMin", [3, 3.5, 4, 4.5], num)), field(t("fUsb"), sel("usbMin", [1, 2, 3, 4, 5])), field(t("fUsbC"), sel("usbcMin", [1, 2, 3])),
+      field(t("fGpu"), (() => { const e = h("select", { id: "a-gpu" }, [["", "gpuAny"], ["integrated", "gpuIntegrated"], ["dedicated", "gpuDedicated"]].map(([v, k]) => h("option", { value: v, selected: v === A.gpu }, t(k)))); advEls.gpu = e; return e; })()),
+      field(t("fHz"), sel("hzMin", [60, 90, 120, 144])), field(t("fOs"), sel("os", osList))),
+    h("div", { class: "row" }, h("strong", {}, t("fNeed") + ":"), flag("touch", t("specTouch")), flag("sd", t("specSd")), flag("hdmi", t("specHdmi")),
+      h("button", { type: "button", id: "adv-reset", onclick: () => { Object.keys(A).forEach((k) => { A[k] = k === "touch" || k === "sd" || k === "hdmi" ? false : ""; const e = advEls[k]; if (e.type === "checkbox") e.checked = false; else e.value = ""; }); guard(load)(); } }, t("resetFilters"))));
+  const num0 = (v) => (v === "" ? null : Number(v));
+  function passes(it) {
+    if (!Object.values(A).some((v) => v !== "" && v !== false)) return true;
+    const sp = it.specs; if (!sp) return false;
+    const ge = (v, lim) => lim === null || v >= lim, le = (v, lim) => lim === null || v <= lim;
+    return ge(sp.ram_gb, num0(A.ram)) && ge(sp.ssd_gb, num0(A.ssd)) && ge(sp.screen_in, num0(A.scrMin)) && le(sp.screen_in, num0(A.scrMax)) && le(sp.weight_kg, num0(A.wMax)) && ge(sp.battery_wh, num0(A.batMin))
+      && ge(sp.rating, num0(A.ratMin)) && ge(sp.usb_total, num0(A.usbMin)) && ge(sp.usb_c, num0(A.usbcMin)) && (!A.gpu || sp.gpu_type === A.gpu) && ge(sp.refresh_hz, num0(A.hzMin))
+      && (!A.os || sp.os === A.os) && (!A.touch || sp.touchscreen) && (!A.sd || sp.sd_card) && (!A.hdmi || sp.hdmi);
+  }
   async function load() {
     Object.assign(f, { q: q.value, brand: brand.value, max: max.value, sort: sort.value });
-    const p = new URLSearchParams({ q: f.q, sort: f.sort }); if (f.max) p.set("max_price", f.max);
-    const items = (await api("GET", "/products?" + p)).filter((x) => !f.brand || x.brand === f.brand);
+    Object.keys(A).forEach((k) => { const e = advEls[k]; A[k] = e.type === "checkbox" ? e.checked : e.value; });
+    const p = new URLSearchParams({ q: f.q, sort: ["rating", "ram"].includes(f.sort) ? "price" : f.sort }); if (f.max) p.set("max_price", f.max); if (A.priceMin) p.set("min_price", A.priceMin);
+    let items = (await api("GET", "/products?" + p)).filter((x) => (!f.brand || x.brand === f.brand) && passes(x));
+    if (f.sort === "rating") items.sort((x, y) => ((y.specs || {}).rating || 0) - ((x.specs || {}).rating || 0));
+    if (f.sort === "ram") items.sort((x, y) => ((y.specs || {}).ram_gb || 0) - ((x.specs || {}).ram_gb || 0));
+    const nAct = Object.values(A).filter((v) => v !== "" && v !== false).length;
+    $("#adv-sum").textContent = t("moreFilters") + (nAct ? " · " + t("activeFilters", nAct) : "");
     count.textContent = t("results", items.length);
     grid.replaceChildren(...(items.length ? items.map(card) : [h("p", { class: "muted" }, t("none"))]));
     renderBar();
   }
   function card(it) {
-    const b = it.best_offer, full = state.picked.length >= 3 && !state.picked.includes(it.id);
+    const b = it.best_offer, full = state.picked.length >= MAX_PICK && !state.picked.includes(it.id);
     return h("article", { class: "card" + (b ? " best" : ""), "aria-label": name(it) },
       h("h2", {}, h("a", { href: "#/laptop/" + encodeURIComponent(it.id) }, name(it))),
       it.specs ? h("div", { class: "muted specline" }, specLine(it.specs)) : "",
@@ -224,21 +264,29 @@ async function viewCatalog() {
         h("label", { class: "check" }, h("input", { type: "checkbox", "data-id": it.id, checked: state.picked.includes(it.id), disabled: full, "aria-label": `${t("compareChk")}: ${name(it)}`, onchange: (e) => { togglePick(it.id, e.target.checked); renderBar(); renderShell(); } }), t("compareChk"))));
   }
   function syncChecks() {
-    grid.querySelectorAll("input[type=checkbox]").forEach((c) => { const on = state.picked.includes(c.dataset.id); c.checked = on; c.disabled = !on && state.picked.length >= 3; });
+    grid.querySelectorAll("input[type=checkbox]").forEach((c) => { const on = state.picked.includes(c.dataset.id); c.checked = on; c.disabled = !on && state.picked.length >= MAX_PICK; });
   }
   function renderBar() {
     syncChecks();
-    bar.replaceChildren(state.picked.length ? h("div", { class: "card row" }, h("span", {}, t("compareBar", state.picked.length)),
+    bar.replaceChildren(state.picked.length ? h("div", { class: "card row" }, h("span", {}, t("compareBar", state.picked.length, MAX_PICK)),
       h("a", { href: "#/compare", class: "primary", role: "button" }, t("openCompare")),
       h("button", { type: "button", onclick: () => { state.picked.length = 0; load(); renderShell(); } }, t("clear"))) : "");
   }
-  [q, brand, max, sort].forEach((e) => e.addEventListener("change", guard(load)));
+  [q, brand, max, sort].concat(Object.values(advEls)).forEach((e) => e.addEventListener("change", guard(load)));
   q.addEventListener("input", () => { clearTimeout(q._t); q._t = setTimeout(guard(load), 300); });
-  main.replaceChildren(h("h2", {}, t("navCatalog")), h("form", { class: "row end", onsubmit: (e) => e.preventDefault(), role: "search" }, field(t("search"), q), field(t("brand"), brand), field(t("budget"), max), field(t("sort"), sort)), count, bar, grid);
+  main.replaceChildren(h("h2", {}, t("navCatalog")), h("form", { class: "row end", onsubmit: (e) => e.preventDefault(), role: "search" }, field(t("search"), q), field(t("brand"), brand), field(t("budget"), max), field(t("sort"), sort)), adv, count, bar, grid);
   await load();
 }
 
 // ------------------------------------------------------------------ compare
+const SPEC_DEFS = [["ram", "specRam", (x) => x.ram_gb, 1, (x) => gb(x.ram_gb)], ["ssd", "specSsd", (x) => x.ssd_gb, 1, (x) => gb(x.ssd_gb)], ["cpu", "specCpu", null, 0, (x) => x.cpu], ["gpu", "specGpu", null, 0, (x) => x.gpu],
+  ["screen", "specScreen", (x) => x.screen_in, 0, (x) => num(x.screen_in) + '"'], ["weight", "specWeight", (x) => x.weight_kg, -1, (x) => num(x.weight_kg.toFixed(2)) + " kg"],
+  ["battery", "specBattery", (x) => x.battery_wh, 1, (x) => x.battery_wh + " Wh"],
+  ["usb", "specUsb", (x) => x.usb_total, 1, (x) => `${x.usb_total} (${x.usb_a} A + ${x.usb_c} C)`], ["hdmi", "specHdmi", null, 0, (x) => yn(x.hdmi)], ["sd", "specSd", null, 0, (x) => yn(x.sd_card)],
+  ["hz", "specRefresh", (x) => x.refresh_hz, 1, (x) => x.refresh_hz + " Hz"], ["res", "specRes", (x) => pixels(x.resolution), 1, (x) => x.resolution], ["os", "specOs", null, 0, (x) => x.os], ["touch", "specTouch", null, 0, (x) => yn(x.touchscreen)],
+  ["launch", "specLaunch", null, 0, (x) => x.launch_date]];
+const winners = (vals, dir) => { const ok = vals.filter((v) => v !== null && v !== undefined); if (!dir || ok.length < 2 || new Set(ok).size < 2) return vals.map(() => false); const best = dir > 0 ? Math.max(...ok) : Math.min(...ok); return vals.map((v) => v === best); };
+function shownSpecs() { let hidden = []; try { const v = JSON.parse(store.get("specHidden") || "[]"); if (Array.isArray(v)) hidden = v; } catch (e) { /* default */ } return SPEC_DEFS.map((d) => d[0]).filter((k) => !hidden.includes(k)); }
 async function viewCompare() {
   main.replaceChildren(h("h2", {}, t("compareTitle")));
   if (state.picked.length < 2) { main.append(h("p", { class: "muted" }, t("pickMore")), h("a", { href: "#/", class: "primary", role: "button" }, t("navCatalog"))); return; }
@@ -246,28 +294,39 @@ async function viewCompare() {
   const [rows, details] = await Promise.all([api("GET", "/products/compare?ids=" + ids.map(encodeURIComponent).join(",")), Promise.all(ids.map((i) => api("GET", `/products/${encodeURIComponent(i)}/insights`)))]);
   const prices = rows.map((r) => (r.best_offer ? r.best_offer.price : Infinity)), lowest = Math.min(...prices);
   const perGb = rows.map((r) => (r.best_offer && r.specs ? r.best_offer.price / r.specs.ram_gb : null));
-  // [label, value of a specification, direction (+1 higher is better, -1 lower is better, 0 no ranking), display]
-  const SPEC_ROWS = [["specRam", (x) => x.ram_gb, 1, (x) => gb(x.ram_gb)], ["specSsd", (x) => x.ssd_gb, 1, (x) => gb(x.ssd_gb)], ["specCpu", null, 0, (x) => x.cpu], ["specGpu", null, 0, (x) => x.gpu],
-    ["specScreen", (x) => x.screen_in, 0, (x) => num(x.screen_in) + '"'], ["specWeight", (x) => x.weight_kg, -1, (x) => num(x.weight_kg.toFixed(2)) + " kg"], ["specBattery", (x) => x.battery_wh, 1, (x) => x.battery_wh + " Wh"],
-    ["specRating", (x) => x.rating, 1, (x) => `★ ${num(x.rating)} / 5 (${t("specReviews", x.reviews)})`]];
-  const winners = (vals, dir) => { const ok = vals.filter((v) => v !== null && v !== undefined); if (!dir || ok.length < 2 || new Set(ok).size < 2) return []; const best = dir > 0 ? Math.max(...ok) : Math.min(...ok); return vals.map((v) => v === best); };
+  const ratingWin = winners(rows.map((r) => (r.specs ? r.specs.rating : null)), 1), perGbWin = winners(perGb, -1);
+  // price, shop, rating and advice stay outside the specification table
   const cols = rows.map((r, i) => {
     const d = details[i], b = r.best_offer, fc = d.future;
-    const dd = (k, v, best) => [h("dt", {}, k), h("dd", { class: best ? "bestval" : null }, v, best ? h("span", { class: "tag", title: t("cmpBestHelp") }, " ✓ " + t("cmpBest")) : "")];
-    const specRows = r.specs ? SPEC_ROWS.map(([k, get, dir, show]) => dd(t(k), show(r.specs), get ? (winners(rows.map((x) => (x.specs ? get(x.specs) : null)), dir) || [])[i] === true : false)) : [];
-    if (r.specs) specRows.push(dd(t("perGb"), perGb[i] === null ? "–" : eur(perGb[i]), (winners(perGb, -1) || [])[i] === true));
+    const dd = (k, v, best) => [h("dt", {}, k), h("dd", { class: best ? "bestval" : null }, v, best ? h("span", { class: "tag", title: t("cmpBestHelp") }, "✓ " + t("cmpBest")) : "")];
     return h("section", { class: "col", "aria-label": name(r.product) },
       h("h3", { class: "tight" }, h("a", { href: "#/laptop/" + encodeURIComponent(r.product.id) }, name(r.product))),
       b && b.price === lowest ? h("span", { class: "badge BUY_NOW" }, t("cmpLowest")) : "",
-      r.specs ? h("dl", { class: "specs" }, specRows) : "",
-      h("dl", {}, dd(t("bestOffer"), b ? eur(b.price) : "–"), dd(t("cmpShop"), b ? b.retailer : "–"), dd(t("cmpShops"), r.retailers), dd(t("cmpRef"), eur(r.reference_30d)),
-        dd(t("cmpDelta"), r.discount_delta_pct === null ? "–" : pct(r.discount_delta_pct) + " %"),
+      h("dl", {}, dd(t("bestOffer"), b ? eur(b.price) : "–"), dd(t("cmpShop"), b ? b.retailer : "–"), dd(t("cmpShops"), r.retailers),
+        r.specs ? [dd(t("specRating"), `★ ${num(r.specs.rating)} / 5 (${t("specReviews", r.specs.reviews)})`, ratingWin[i]), dd(t("perGb"), perGb[i] === null ? "–" : eur(perGb[i]), perGbWin[i])] : "",
+        dd(t("cmpRef"), eur(r.reference_30d)), dd(t("cmpDelta"), r.discount_delta_pct === null ? "–" : pct(r.discount_delta_pct) + " %"),
         dd(t("cmpFc"), fc.status === "MISSING" || fc.change === null || fc.change === undefined ? t("fcStatusMISSING") : pct(fc.change * 100) + " %"),
         dd(t("cmpAdvice"), h("span", { class: "badge " + r.action }, t(r.action)))),
       h("button", { type: "button", "aria-label": t("cmpRemove", name(r.product)), onclick: () => { togglePick(r.product.id, false); renderShell(); guard(viewCompare)(); } }, t("removeShort")));
   });
+  const withSpecs = rows.filter((r) => r.specs);
+  const tableBox = h("div", { class: "card", id: "spec-card" });
+  function renderTable() {
+    const on = new Set(shownSpecs());
+    const defs = SPEC_DEFS.filter((d) => on.has(d[0]));
+    const setOn = (list) => { store.set("specHidden", JSON.stringify(SPEC_DEFS.map((x) => x[0]).filter((k) => !list.includes(k)))); renderTable(); };
+    const filter = h("fieldset", { class: "spec-filter" }, h("legend", {}, t("specShow")),
+      SPEC_DEFS.map((d) => h("label", { class: "check" }, h("input", { type: "checkbox", "data-spec": d[0], checked: on.has(d[0]), onchange: (e) => setOn(SPEC_DEFS.map((x) => x[0]).filter((k) => (k === d[0] ? e.target.checked : on.has(k)))) }), t(d[1]))),
+      h("button", { type: "button", id: "spec-all", onclick: () => setOn(SPEC_DEFS.map((x) => x[0])) }, t("specAll")), h("button", { type: "button", id: "spec-none", onclick: () => setOn([]) }, t("specNone")));
+    const table = defs.length ? h("div", { class: "scroll", tabindex: "0", role: "region", "aria-label": t("specTableTitle") }, h("table", { class: "spec-table", id: "spec-table" },
+      h("thead", {}, h("tr", {}, h("th", { scope: "col" }, t("specCol")), rows.map((r) => h("th", { scope: "col" }, name(r.product))))),
+      h("tbody", {}, defs.map(([k, label, get, dir, show]) => { const win = winners(rows.map((r) => (r.specs && get ? get(r.specs) : null)), dir);
+        return h("tr", { "data-spec": k }, h("th", { scope: "row" }, t(label)), rows.map((r, i) => h("td", { class: win[i] ? "bestval" : null }, r.specs ? show(r.specs) : "–", win[i] ? h("span", { class: "tag", title: t("cmpBestHelp") }, "✓ " + t("cmpBest")) : ""))); })))) : h("p", { class: "muted" }, t("specEmpty"));
+    tableBox.replaceChildren(h("h3", {}, t("specTableTitle")), filter, table, h("div", { class: "muted" }, t("specsNote")));
+  }
   main.append(h("div", { class: "scroll", tabindex: "0", role: "region", "aria-label": t("compareTitle") }, h("div", { class: "compare", style: null, id: "cmp" }, cols)));
   $("#cmp").style.setProperty("--n", String(cols.length));
+  if (withSpecs.length) { renderTable(); main.append(tableBox); }
 }
 
 // ------------------------------------------------------------------ detail
@@ -334,10 +393,12 @@ async function viewDetail(id) {
     box.replaceChildren(
       h("div", { class: "card best" }, h("h2", {}, name(d.product)),
         best ? [h("div", { class: "muted" }, t("bestOffer")), h("div", { class: "price" }, eur(best.price)), h("div", {}, t("atShop", best.retailer), " · ", h("span", { class: "badge " + best.freshness }, best.freshness), " ", h("span", { class: "muted" }, t("priceAge", ago(best.observed_at))))] : h("div", {}, t("noOffer"))),
-      d.specs ? h("div", { class: "card" }, h("h3", {}, t("specsTitle")), h("dl", { class: "specs wide", id: "specs" }, [
+      d.specs ? h("div", { class: "card" }, h("h3", {}, t("specsTitle")), h("dl", { class: "specs two", id: "specs" }, [
         [t("specRam"), gb(d.specs.ram_gb)], [t("specSsd"), gb(d.specs.ssd_gb)], [t("specCpu"), d.specs.cpu], [t("specGpu"), d.specs.gpu], [t("specScreen"), num(d.specs.screen_in) + '"'],
-        [t("specWeight"), num(d.specs.weight_kg.toFixed(2)) + " kg"], [t("specBattery"), d.specs.battery_wh + " Wh"], [t("specRating"), `★ ${num(d.specs.rating)} / 5 (${t("specReviews", d.specs.reviews)})`], [t("specLaunch"), d.specs.launch_date]]
-        .map(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])), h("div", { class: "muted" }, t("specsNote"))) : "",
+        [t("specWeight"), num(d.specs.weight_kg.toFixed(2)) + " kg"], [t("specBattery"), d.specs.battery_wh + " Wh"],
+        [t("specUsb"), `${d.specs.usb_total} (${d.specs.usb_a} A + ${d.specs.usb_c} C)`], [t("specHdmi"), yn(d.specs.hdmi)], [t("specSd"), yn(d.specs.sd_card)], [t("specRefresh"), d.specs.refresh_hz + " Hz"], [t("specRes"), d.specs.resolution],
+        [t("specOs"), d.specs.os], [t("specTouch"), yn(d.specs.touchscreen)], [t("specRating"), `★ ${num(d.specs.rating)} / 5 (${t("specReviews", d.specs.reviews)})`], [t("specLaunch"), d.specs.launch_date]]
+        .map(([k, v]) => h("div", { class: "spec-item" }, h("dt", {}, k), h("dd", {}, v)))), h("div", { class: "muted" }, t("specsNote"))) : "",
       h("div", { class: "card" }, h("h3", {}, t("offers")), h("div", { class: "scroll" }, h("table", {}, h("thead", {}, h("tr", {}, [t("shop"), t("price"), t("observed")].map((x) => h("th", { scope: "col" }, x)))),
         h("tbody", {}, d.present.offers.map((o, i) => h("tr", { class: i === 0 ? "best-row" : "" }, h("td", {}, o.retailer), h("td", { class: "num" }, eur(o.price)), h("td", {}, when(o.observed_at), " (", ago(o.observed_at), ")"))))))),
       h("div", { class: "card" }, h("h3", {}, t("recommendation")),
