@@ -1,45 +1,42 @@
 # Video demonstration: script (target 4 min 45 s, limit 5 min)
 
-The assignment asks for a video of at most five minutes that **proves** the claims about dynamic behaviour. Every claim below is tied to something visible on the screen; nothing is shown that was not run. Record only after `scripts/smoke.sh` has ended with `SMOKE TEST PASSED` on your machine.
+The assignment asks for a video of at most five minutes that **proves** the claims about dynamic behaviour. Every claim is tied to something visible on the screen. The energy signal is **simulated** and all emission and energy values are **estimates**; say so once, in segment 9.
 
-## Before recording
+Preparation and recording steps: [DEMO.md](DEMO.md). The terminal run is produced by `bash scripts/record-demo.sh --no-build --keep --pause` (after a rehearsal that built the image); the evidence file `docs/evidence/demo-<date>.txt` is saved unedited (with `--with-ollama` the files are `demo-ollama-<date>.txt` and `ollama-<date>.txt`).
 
-1. `scripts/demo-up.sh --with-ollama` (the first run takes several minutes; do it before the recording). Without Ollama the assistant answers from the stand-in model; do not call that a language model in the video.
-2. Open four windows: a terminal (large font), the shop at http://localhost:8080, Grafana at http://localhost:3000 (dashboard "Smart Shopping - energy-adaptive operation", refresh 10 s, last 15 minutes), and the GitHub Actions page of the repository with one finished run.
-3. Port-forwards: `kubectl -n shopping port-forward svc/shopping-api 8080:80` and `svc/grafana 3000:3000` in two extra terminals.
-4. Run `scripts/demo-scenario.sh --auto` once as a rehearsal; it prints how long each wait takes on your machine. Evictions can take 30 to 90 seconds. In the final recording you may cut the waiting, but keep the clock of the terminal visible and say "cut" on screen where you cut. Do not edit the output.
-5. Reset with `scripts/demo-down.sh` and `scripts/demo-up.sh`, or just run the scenario again (it starts by clearing the simulated signal).
+> **Status:** `scripts/record-demo.sh`, the operator page on a real cluster and Grafana panels 17 to 19 have not yet been run on a real kind cluster; the table says what the code does, not observed results. Check each segment in a rehearsal.
 
-## Script
+Requirements proved: **Running system**, **CI/CD**, **Observability**, **Carbon metrics**, **Dynamic redeployment**, **Model exchange**.
 
-| Time | On screen | What to say (about) |
-| --- | --- | --- |
-| 0:00 to 0:25 | Title slide or the README figure, then the shop page | "Smart Shopping compares laptop prices, advises buy or wait, and explains the advice with an AI assistant. It adapts to the electricity grid: carbon intensity, price and renewable energy. All grid signals here are simulated; all energy numbers are estimates." |
-| 0:25 to 0:55 | Terminal: `kubectl get nodes -L energy-pool` and `kubectl -n shopping get pods -o wide` | "This is the running system on Kubernetes: a standard node and an eco node, PostgreSQL, the API, a controller and a forecast worker. Only the worker and the local model have no toleration, so only they can be moved." |
-| 0:55 to 1:20 | GitHub Actions: the finished run, jobs lint, test, manifests, image, deploy-kind; the package in GHCR | "Every commit goes through this pipeline: tests on two databases, manifest validation, an image pushed with the commit hash, and a deployment to a kind cluster with a smoke test that changes the energy signal and checks the node taints." |
-| 1:20 to 1:50 | Grafana dashboard, point at: operating mode, placement target, where the worker runs, carbon intensity, overdue jobs 0, estimated emissions | "Observability: Prometheus scrapes every pod, ten alert rules, and this dashboard. Operating mode, placement target, the node of the worker pod, and estimated energy and emissions, labelled as estimates." |
-| 1:50 to 2:35 | `scripts/demo-scenario.sh`, act 1 (AMBER): signal 350; the output shows the mode change, the taint on the standard node, the worker pod restarted on the eco node, and the assistant trace | "The grid gets dirtier. The Policy Engine moves to AMBER. The Placement Controller puts the taint energy-role NoExecute on the standard pool through the Kubernetes API. Kubernetes evicts the worker and starts it on the eco node. Same moment: the assistant now answers with the smaller model." |
-| 2:35 to 3:10 | Act 2 (RED): signal 520; dashboard shows RED; assistant trace `route=TEMPLATE model=none`; job log shows deferred jobs and 0 overdue | "RED: the assistant stops calling a model and answers from a template. Forecast jobs wait, but the 24 hour deadline still wins: overdue jobs stay at zero." |
-| 3:10 to 3:50 | Act 3 and 4: renewable window (GREEN on the eco pool, larger model), then signal normal: eco pool tainted, worker moves back | "Renewable energy: GREEN again, on the eco pool. When the signal returns to normal the worker moves back. The model changes with the mode: qwen2.5 1.5b in GREEN, 0.5b in AMBER, none in RED." |
-| 3:50 to 4:30 | `docs/carbon-experiment.md` (scenario A and B tables) and the dashboard estimates | "How much does this save? In our simulation the carbon intensity at job start was 9.5 percent lower, with a longest wait of 13 hours and no missed deadline. As a counter-example, when the simulated renewable window sits on the carbon peak, the result is slightly worse, 0.7 percent higher, so the saving depends on a coherent signal. These are simulated estimates from configured power values, not measurements." |
-| 4:30 to 4:50 | Terminal: `demo-evidence.txt`, then the README | "Everything is in the repository: code, manifests, pipeline, the scripts that produced this run and its evidence file. Limits: simulated signals, estimated energy, one database instance, no load test." |
+| # | Time | Show (window, command, URL) | Say (SK / EN) | Proves |
+| --- | --- | --- | --- | --- |
+| 1 | 0:00 to 0:25 | Browser, shop `http://localhost:8080`: catalogue, open a laptop, the green banner "Mode: GREEN". Ask the assistant "Should I buy now?" | **SK:** „Smart Shopping porovnáva ceny notebookov, radí kúpiť alebo počkať a vysvetľuje to AI asistentom. Systém beží na Kubernetes a prispôsobuje sa elektrickej sieti.“ **EN:** "Smart Shopping compares laptop prices, advises buy or wait, and explains it with an AI assistant. It runs on Kubernetes and adapts to the electricity grid." | Running system |
+| 2 | 0:25 to 0:50 | Browser, GitHub Actions: a **green** run of "CI/CD" (the 1 Dec run reported by the authors, or the run after the final merge to `main`; pull-request runs publish no package, only pushes to `main` do) with all jobs (lint, tests, manifests, carbon experiment, image, deploy-kind); open the job list, then the package with the commit tag only if it exists | **SK:** „Každý commit prejde pipeline: testy na dvoch databázach, validácia manifestov, obraz označený hashom commitu a nasadenie do kind s dymovým testom.“ **EN:** "Every commit passes this pipeline: tests on two databases, manifest validation, an image tagged with the commit hash, and a deployment to kind with a smoke test." | CI/CD |
+| 3 | 0:50 to 1:15 | Terminal (large font, clock visible): `kubectl get nodes -L energy-pool` and `kubectl -n shopping get pods -o wide` (the `record-demo.sh` GREEN snapshot). Browser: `http://localhost:8080/ops.html`, sign in with the token | **SK:** „Dva node pooly: standard a eco. Worker beží na standard uzle. Na operátorskej stránke je vidieť režim, cieľový pool a rozhodnutia riadiacej slučky.“ **EN:** "Two node pools: standard and eco. The worker runs on the standard node. The operator page shows the mode, the target pool and the control loop's decisions." | Running system, Dynamic redeployment |
+| 4 | 1:15 to 1:40 | Browser, `/ops.html`: press **RED · 520 g**. Terminal next to it: `kubectl -n shopping get pods -o wide -w` | **SK:** „Simulujem špinavú a drahú sieť: 520 gCO2e/kWh a 0,35 EUR/kWh. Policy Engine prepne na RED.“ **EN:** "I simulate a dirty, expensive grid: 520 gCO2e per kWh and 0.35 EUR per kWh. The Policy Engine switches to RED." | Carbon metrics, Dynamic redeployment |
+| 5 | 1:40 to 2:25 | Terminal: the worker pod terminating on `…-standard` and a new one starting on `…-eco` (cut the wait, say "cut" on screen, keep the clock). `/ops.html` card "Placement and worker pod": target pool `eco`, taint `blocked (NoExecute)` on the standard node | **SK:** „Placement Controller dá na standard uzol taint energy-role NoExecute cez Kubernetes API. Kubernetes worker vysťahuje a spustí na eco uzle. Aplikácia sa presunula sama.“ **EN:** "The Placement Controller puts the taint energy-role NoExecute on the standard node through the Kubernetes API. Kubernetes evicts the worker and starts it on the eco node. The application moved itself." | Dynamic redeployment |
+| 6 | 2:25 to 2:50 | Browser, shop in RED: the banner shows RED; ask a new question, the answer is a template; banner "last answer: about 0 gCO2e (ESTIMATE)". Terminal: `route=TEMPLATE` line of `record-demo.sh` (with Ollama: the model name in GREEN, none in RED) | **SK:** „V RED asistent nevolá model, odpovedá zo šablóny, v odhade sa počíta ako 0 gCO2e. V GREEN odpovedá model.“ **EN:** "In RED the assistant calls no model and answers from a template, counted as 0 gCO2e in the estimate. In GREEN a model answers." | Model exchange, Carbon metrics |
+| 7 | 2:50 to 3:40 | Browser, Grafana `http://localhost:3000`, dashboard "Smart Shopping - energy-adaptive operation": panels **Operating mode**, **Where the worker runs**, **Estimated emissions (jobs)**, **ESTIMATE: gCO2e per assistant answer (average by mode)**, **Assistant router decisions**, **Assistant answers by model and mode (model exchange)** (point at the change at the time of the switch) | **SK:** „Prometheus zbiera metriky z každého aplikačného podu (api, worker, controller). Vidno režim, uzol workera, odhadované emisie na odpoveď a rozhodnutia routera podľa režimu.“ **EN:** "Prometheus scrapes every application pod (api, worker, controller). You can see the mode, the node of the worker, estimated emissions per answer and the router decisions by mode." | Observability, Carbon metrics, Model exchange |
+| 8 | 3:40 to 4:10 | Browser, `/ops.html`: press **GREEN · 120 g**. Terminal: worker returns to the standard node; shop banner GREEN, assistant answers with a model again | **SK:** „Signál sa vrátil: GREEN, eco pool sa zablokuje a worker sa vráti na standard.“ **EN:** "The signal is back: GREEN, the eco pool is blocked again and the worker returns to the standard node." | Dynamic redeployment, Model exchange |
+| 9 | 4:10 to 4:45 | Terminal: the end of `record-demo.sh` with `[PASS]` lines (worker moved, worker returned, route changed, metrics in Prometheus). Then the README | **SK:** „Signál siete je simulovaný a emisie sú odhady z nastavených hodnôt, nie meranie. Kód, manifesty, pipeline a dôkazy sú v repozitári.“ **EN:** "The grid signal is simulated and the emissions are estimates from configured values, not measurements. Code, manifests, pipeline and evidence are in the repository." | Running system, all |
+
+Total 4:45. If you run long, shorten segment 3 and the waiting in segment 5 (cut it, but say "cut").
 
 ## Claim and proof
 
-| Claim made in the video | Proof on screen | Where it comes from |
+| Claim | Proof on screen | Source |
 | --- | --- | --- |
-| The system runs on Kubernetes with two node pools | `kubectl get nodes -L energy-pool`, `get pods -o wide` | `deploy/kind/kind-config.yaml`, `deploy/k8s` |
-| A signal change moves the workload | Terminal lines "taint energy-role=blocked:NoExecute on the standard pool" and "worker was evicted and restarted on the eco pool" with node names and clock | `scripts/demo-scenario.sh`, `placement.py` |
-| The deadline wins | Dashboard stat "Overdue forecast jobs" stays 0 in RED | `scheduler.py`, metric `shopping_forecast_jobs_overdue` |
-| The model is exchanged by mode | `trace: route=SMALL model=local:qwen2.5:1.5b mode=GREEN`, then `...0.5b mode=AMBER`, then `route=TEMPLATE model=none mode=RED` | `llm/providers.py` (`ModelByMode`), `llm/gateway.py` |
-| CI/CD exists and works | A green GitHub Actions run and an image tagged with the commit | `.github/workflows/ci-cd.yml` |
-| Monitoring exists | Grafana dashboard with live data, Prometheus rules page | `deploy/k8s/monitoring` |
-| Carbon effect | The table of `docs/carbon-experiment.md` and its caveats | `scripts/carbon_experiment.py` |
+| Runs on Kubernetes with two node pools | `kubectl get nodes -L energy-pool`, `get pods -o wide` | `deploy/kind/kind-config.yaml`, `deploy/k8s` |
+| A signal change moves the workload | worker pod on the standard node, then on the eco node; taint `energy-role=blocked:NoExecute` | `placement.py`, `record-demo.sh` |
+| The model is exchanged by mode | route and model of the answer in GREEN and RED; Grafana router panel | `llm/gateway.py`, `llm/providers.py` |
+| CI/CD exists and works | green GitHub Actions run, image tagged with the commit | `.github/workflows/ci-cd.yml` |
+| Monitoring exists | Grafana dashboard with live data | `deploy/k8s/monitoring` |
+| Emissions per answer and per job | banner, `/ops.html`, Grafana panels (ESTIMATE) | [carbon-adaptation.md](carbon-adaptation.md) |
 
 ## What not to say
 
-- Do not say the emissions or energy are measured. They are estimates from configured power values and an assumed job length.
-- Do not say the grid signals are real. They are set by the script (`SHOPPING_FEED=controlled`).
-- Do not say the saving is general. It is one simulated trace, and with the renewable window on the carbon peak (scenario B) the result is worse.
-- If the stand-in model answered (no Ollama), do not say a language model answered.
-- If something fails on camera, keep the take or say what failed; do not show an earlier successful take as the live one.
+- Do not say emissions or energy are measured: they are estimates (tokens x Wh per token x intensity; configured power x duration x intensity).
+- Do not say the grid signal is real: the script and the operator page set it (`SHOPPING_FEED=controlled`).
+- Do not say a language model answered unless the cluster was started with `--with-ollama`; otherwise the stand-in model answered.
+- The demonstration does not prove a general saving. The carbon experiment is one simulated trace ([carbon-experiment.md](carbon-experiment.md)).
+- If something fails on camera, keep the take or say what failed; never present an earlier take as live.

@@ -3,6 +3,7 @@ application wiring (`Application`) with one `step()` that runs the control loop 
 from __future__ import annotations
 
 import os
+import socket
 import statistics
 import threading
 from dataclasses import asdict
@@ -194,6 +195,8 @@ class Application:
                 self.mode_reader.on_mode_changed(None)
             drain(self._mode_c, "app-mode-cache", self.mode_reader.on_mode_changed, self.store, self.bus, self.metrics)
             placement = self.placement.reconcile()
+            self._report_nodes()
+            self._heartbeat()
             return {"sample": sample, "decision": decision, "placement": placement}
 
     def step_work(self) -> dict:
@@ -203,7 +206,68 @@ class Application:
             reconciled = self.scheduler.reconcile()
             jobs = self.scheduler.tick()
             watches = self.watch.run_check(self.clock())
+            self._heartbeat()
             return {"reconciled": reconciled, "jobs": jobs, "watches": watches}
+
+    # ---- where the processes run (shown on the operator page; never influences a decision)
+    def _heartbeat(self) -> None:
+        """Remember which pod runs this role on which node. The pod reports its own NODE_NAME and POD_NAME (downward API), so no
+        permission to read pods is needed; the operator page reads the rows from the database."""
+        try:
+            pod = os.environ.get("POD_NAME") or socket.gethostname()
+            now = iso(self.clock())
+            with self.db:
+                self.db.execute("DELETE FROM process_heartbeats WHERE pod=? OR seen_at < ?", (pod, iso(self.clock() - timedelta(days=1))))
+                self.db.execute("INSERT INTO process_heartbeats (pod, role, node, seen_at) VALUES (?, ?, ?, ?)",
+                                (pod, os.environ.get("SHOPPING_ROLE", "all"), os.environ.get("NODE_NAME", "unknown"), now))
+        except Exception:                                                 # reporting must never break a control step
+            pass
+
+    def _report_nodes(self) -> None:
+        """The controller already lists the nodes to set the taint; remember node, pool and taint state for the operator page."""
+        try:
+            nodes = self.placement.cluster.nodes()
+            now = iso(self.clock())
+            with self.db:
+                self.db.execute("DELETE FROM cluster_nodes")
+                for n in nodes:
+                    self.db.execute("INSERT INTO cluster_nodes (node, pool, ready, blocked, seen_at) VALUES (?, ?, ?, ?, ?)",
+                                    (n.name, n.pool, 1 if n.ready else 0, 1 if n.blocked else 0, now))
+        except Exception:
+            pass
+
+    def runtime(self) -> dict:
+        """Which pod runs the worker and the controller, on which node and pool (from the heartbeats), and the node pools."""
+        now = self.clock()
+        fresh_s = max(15.0, 3 * float(os.environ.get("SHOPPING_INTERVAL", "30")))
+        with self.lock:
+            pools = {r[0]: r[1] for r in self.db.execute("SELECT node, pool FROM cluster_nodes")}
+            nodes = [{"node": r[0], "pool": r[1], "ready": bool(r[2]), "blocked": bool(r[3]), "seen_at": r[4]}
+                     for r in self.db.execute("SELECT node, pool, ready, blocked, seen_at FROM cluster_nodes ORDER BY node")]
+            beats = self.db.execute("SELECT pod, role, node, seen_at FROM process_heartbeats ORDER BY seen_at DESC").fetchall()
+            target = self.db.execute("SELECT placement_target FROM operating_mode_state WHERE id=1").fetchone()[0]
+        out = {"worker": [], "controller": []}
+        for pod, role, node, seen in beats:
+            age = max(0.0, (now - datetime.fromisoformat(seen)).total_seconds())
+            row = {"pod": pod, "role": role, "node": node, "pool": pools.get(node), "seen_at": seen, "age_s": round(age, 1), "running": age <= fresh_s}
+            for kind, roles in (("worker", ("worker", "all")), ("controller", ("controller", "all"))):
+                if role in roles:
+                    out[kind].append(row)
+        return {**out, "nodes": nodes, "target_pool": target, "fresh_within_s": fresh_s, "generated_at": iso(now)}
+
+    def carbon(self) -> dict:
+        """Router decisions by mode and the ESTIMATED emissions per assistant answer and per forecast job (SCI-like, see docs/carbon-adaptation.md)."""
+        from .metrics import answer_gco2e_values, job_gco2e_values
+        with self.lock:
+            router = [{"mode": r[0] or "none", "route": r[1] or "none", "count": r[2]} for r in
+                      self.db.execute("SELECT mode, route, COUNT(*) FROM traces GROUP BY mode, route ORDER BY mode, route")]
+            answers, jobs = answer_gco2e_values(self.db), job_gco2e_values(self.db)
+            kwh = self.db.execute("SELECT COALESCE(SUM(kwh),0) FROM job_log WHERE decision='run'").fetchone()[0]
+        def summary(vals):
+            return {"n": len(vals), "total_gco2e": sum(vals), "average_gco2e": (sum(vals) / len(vals)) if vals else None}
+        return {"label": "ESTIMATE", "router": router,
+                "answers_by_mode": {m: summary(v) for m, v in sorted(answers.items())}, "jobs": {**summary(jobs), "total_kwh": kwh},
+                "notice": "ESTIMATE: configured energy factors times the simulated or measured carbon intensity; not a measurement."}
 
     def step(self) -> dict:
         """One pass of the whole control loop (single-process mode and `POST /ops/step`)."""

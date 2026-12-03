@@ -70,8 +70,44 @@ class Exposition:
             lab = ",".join(f'{k}="{_esc(v)}"' for k, v in labels.items())
             self.lines.append(f"{name}{{{lab}}} {_fmt(value)}" if lab else f"{name} {_fmt(value)}")
 
+    def histogram(self, name: str, help_: str, buckets: tuple, groups: dict) -> None:
+        """A histogram computed from stored rows. groups: {labels as a tuple of (key, value) pairs: [observations]}. Rows are only ever added, so
+        the buckets, sum and count grow monotonically and every pod computes the same values (query with max, not sum)."""
+        if name not in self._declared:
+            self.lines += [f"# HELP {name} {help_}", f"# TYPE {name} histogram"]
+            self._declared.add(name)
+        for labels, vals in groups.items():
+            base = [(k, v) for k, v in labels]
+            def line(suffix, extra, value):
+                lab = ",".join(f'{k}="{_esc(v)}"' for k, v in base + extra)
+                self.lines.append(f"{name}{suffix}{{{lab}}} {_fmt(value)}" if lab else f"{name}{suffix} {_fmt(value)}")
+            for b in buckets:
+                line("_bucket", [("le", _fmt(b))], sum(1 for v in vals if v <= b))
+            line("_bucket", [("le", "+Inf")], len(vals)); line("_sum", [], sum(vals)); line("_count", [], len(vals))
+
     def text(self) -> str:
         return "\n".join(self.lines) + "\n"
+
+
+ANSWER_GCO2E_BUCKETS = (0.001, 0.005, 0.01, 0.02, 0.05, 0.1, 0.25, 0.5, 1.0)
+JOB_GCO2E_BUCKETS = (0.5, 1.0, 2.0, 3.0, 5.0, 10.0, 20.0, 50.0)
+
+
+def answer_gco2e_values(db) -> dict:
+    """ESTIMATED gCO2e of each assistant answer by mode (functional unit: one answer). Answers that ran a model use the stored estimate
+    (tokens x Wh per token x carbon intensity of the signal at that time); a template, cached or refused answer calls no model and counts as 0.
+    Answers whose intensity or energy is unknown (external model, no signal) are left out rather than guessed."""
+    out: dict = {}
+    for mode, route, est in db.execute("SELECT mode, route, est_gco2e FROM traces ORDER BY id"):
+        value = est if est is not None else (0.0 if route in ("TEMPLATE", "CACHE", "REFUSED") else None)
+        if value is not None:
+            out.setdefault(mode or "none", []).append(float(value))
+    return out
+
+
+def job_gco2e_values(db) -> list:
+    """ESTIMATED gCO2e of each forecast job that ran (functional unit: one job): configured power x duration x carbon intensity."""
+    return [float(r[0]) for r in db.execute("SELECT gco2e FROM job_log WHERE decision='run' AND gco2e IS NOT NULL ORDER BY id")]
 
 
 def _age(ts: Optional[str], now: datetime) -> Optional[float]:
@@ -161,6 +197,9 @@ def render(app, http: Optional[Histogram] = None) -> str:
         x.add("shopping_market_estimated_energy_kwh_total", "counter", "ESTIMATED energy of news scans (configured power x measured duration).",
               [({}, one("SELECT COALESCE(SUM(kwh),0) FROM job_log WHERE decision='run_market'")[0])])
 
+        x.histogram("shopping_forecast_job_estimated_gco2e", "ESTIMATED gCO2e per forecast job (functional unit: one job; configured power x duration x carbon intensity).",
+                    JOB_GCO2E_BUCKETS, {(): job_gco2e_values(app.db)})
+
         # ---- assistant (LLM gateway)
         x.add("shopping_router_decisions_total", "counter", "Assistant router decisions by route and mode.",
               [({"route": r[0] or "none", "mode": r[1] or "none"}, r[2]) for r in rows("SELECT route, mode, COUNT(*) FROM traces GROUP BY route, mode")])
@@ -169,6 +208,8 @@ def render(app, http: Optional[Histogram] = None) -> str:
         x.add("shopping_assistant_estimated_energy_wh_total", "counter", "ESTIMATED energy of assistant answers.", [({}, t[1])])
         x.add("shopping_assistant_estimated_emissions_gco2e_total", "counter", "ESTIMATED emissions of assistant answers.", [({}, t[2])])
         x.add("shopping_assistant_estimated_cost_eur_total", "counter", "ESTIMATED cost of assistant answers.", [({}, t[3])])
+        x.histogram("shopping_assistant_estimated_gco2e_per_answer", "ESTIMATED gCO2e per assistant answer (functional unit: one answer; location-based intensity of the signal).",
+                    ANSWER_GCO2E_BUCKETS, {(("mode", m),): v for m, v in sorted(answer_gco2e_values(app.db).items())})
         x.add("shopping_assistant_flagged_total", "counter", "Answers sent to the review queue.", [({}, t[4])])
         x.add("shopping_review_queue_pending", "gauge", "Review items without a decision.", [({}, one("SELECT COUNT(*) FROM review_queue WHERE decision IS NULL")[0])])
         x.add("shopping_assistant_by_model_total", "counter", "Assistant answers by model (shows the model exchange).",

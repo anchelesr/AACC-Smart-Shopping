@@ -71,7 +71,7 @@ The proposed HTTP API uses JSON, schema validation and an OpenAPI 3.1-compatible
 | GET | `/products?q=...&sort=...&min_price=...&max_price=...` | Matching laptops, sorted and filtered, with lowest known offer and retailer count (FR-01). |
 | GET | `/products/{id}/insights` | `present`, `past`, `future`, `recommendation` with source, timestamp and freshness (FR-02, FR-03, FR-04, FR-07). |
 | GET | `/products/compare?ids=1,2,3` | Up to three laptops side by side (FR-05). |
-| POST | `/assistant/ask` | Body: `productId`, `question`, `sessionId`. Returns the explanation, route label and disclosure (FR-08). |
+| POST | `/assistant/ask` | Body: `productId`, `question`, `sessionId`, optional `budget`, `brands`, `lang` (`sk` or `en`; otherwise detected from the question). Returns the explanation, route label and disclosure (FR-08), the `route` (TEMPLATE, SMALL, LARGE, CACHE or REFUSED), the `model` that answered (null for TEMPLATE and REFUSED), the energy `mode` and the `lang` used. The web UI shows route, model and mode next to every answer. |
 | GET | `/products/{id}/insights?budget=...&brands=...` | The same response with optional constraints: `within_budget`, `alternatives` (up to three) and the adjusted action (FR-22). |
 | PUT, DELETE | `/watches/{productId}` | Create or change a watch (body: `targetPrice`, optional `enabled`) or delete it (FR-06). |
 | GET | `/watches` | The watches of this device. |
@@ -90,6 +90,8 @@ The shortlist (FR-06) is kept in the browser and has no endpoint. The price watc
 | GET, POST | `/ops/review-queue`, `/ops/review-queue/{id}/decision` | Flagged assistant exchanges and decisions (FR-17). |
 | PUT | `/ops/model/active` | Pin or roll back the active forecast model. |
 | GET | `/ops/placement` | Current placement target and the latest placement decisions. |
+| GET | `/ops/runtime` | Worker and controller pods with node, pool and heartbeat age (from the database, no pod RBAC), and the node pools. |
+| GET | `/ops/carbon` | Router decisions by mode and ESTIMATED gCO2e per answer by mode and per forecast job. |
 | GET | `/ops/drift` | Latest drift checks and live forecast error per model. |
 
 ### Operational endpoints

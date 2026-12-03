@@ -4,10 +4,12 @@ Authors: Linda Vincelova, Angelika Rischanekova
 GitHub repository: https://github.com/anchelesr/AACC-Smart-Shopping
 
 Where to look
-  Running system:            README.md ("Run the application"), deploy/README.md, scripts/demo-up.sh, scripts/smoke.sh
+  Running system:            README.md ("Run the application", "Použitie / Usage"), deploy/README.md, scripts/demo-up.sh, scripts/smoke.sh, operator page /ops.html
   CI/CD pipeline:            .github/workflows/ci-cd.yml
   Observability/monitoring:  deploy/k8s/monitoring, src/shopping/metrics.py
   Carbon metrics:            docs/carbon-experiment.md, scripts/carbon_experiment.py
-  Dynamic behaviour:         src/shopping/placement.py (node taints), src/shopping/llm/providers.py (model exchange), scripts/demo-scenario.sh
+  Dynamic behaviour:         src/shopping/placement.py (node taints), src/shopping/llm/providers.py (model exchange), scripts/demo-scenario.sh, scripts/record-demo.sh
+  Evidence:                  docs/evidence/ (baseline, final checks, UI screenshots, demo output once recorded)
+  Demo guide:                docs/DEMO.md
   Video script:              docs/video-script.md
   What exists and what was verified: docs/implementation.md ("Final project requirements: status")

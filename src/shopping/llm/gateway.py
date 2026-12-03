@@ -331,7 +331,16 @@ class LlmGateway:
         self.metrics[f"assistant_calls_total{{guardrail={guard.split(':')[0]}}}"] += 1
         self.metrics["assistant_tokens_total"] += tokens_in + tokens_out
         return {"answer": text, "label": answer_label, "route": route, "reason": decision.reason, "trace_id": trace_id,
-                "notice": notice, "action": payload["action"], "mode": mode, "value_score": v, "flagged": flagged}
+                "notice": notice, "action": payload["action"], "mode": mode, "value_score": v, "flagged": flagged,
+                "model": model if route in ("SMALL", "LARGE", "CACHE") else None, "lang": lang,
+                "est_gco2e": self._answer_gco2e(route, est), "estimate_note": "ESTIMATE: tokens x Wh per token x carbon intensity of the signal; one answer"}
+
+    @staticmethod
+    def _answer_gco2e(route: str, est: dict) -> Optional[float]:
+        """ESTIMATED gCO2e of this answer: the stored estimate when a model ran, 0 when no model was called, None when it cannot be known."""
+        if est.get("gco2e") is not None:
+            return est["gco2e"]
+        return 0.0 if route in ("TEMPLATE", "CACHE", "REFUSED") else None
 
     def _call(self, provider: LlmProvider, payload: dict, question: str, lang: str, history: list, prompt: str):
         tin = tout = 0

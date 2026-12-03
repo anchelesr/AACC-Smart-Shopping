@@ -3,21 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>Smart Shopping</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+<a class="skip" href="#main" id="skip">Skip to content</a>
 <header>
-  <h1>Smart Shopping</h1>
-  <nav>
-    <button data-view="shop" class="tab active">Laptops</button>
-    <button data-view="watch" class="tab">My watches</button>
-    <button data-view="ops" class="tab">Operator</button>
-  </nav>
+  <h1><a href="#/" id="brand">Smart Shopping</a></h1>
+  <nav id="nav" aria-label="Main"></nav>
+  <div class="lang" role="group" id="lang" aria-label="Language">
+    <button type="button" data-lang="sk" aria-pressed="false">SK</button>
+    <button type="button" data-lang="en" aria-pressed="true">EN</button>
+  </div>
 </header>
-<div id="notice" class="notice" hidden></div>
-<main id="main"></main>
-<footer>Prices in this demonstration are synthetic. Recommendations are rule-based; the assistant only phrases them.</footer>
+<section id="energy" class="energy" aria-label="Energy mode" role="status" aria-live="polite"></section>
+<main id="main" tabindex="-1"></main>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<footer id="foot"></footer>
 <script src="/app.js"></script>
 </body>
 </html>

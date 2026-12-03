@@ -35,3 +35,22 @@ jobs:
           for _ in $(seq 1 20); do curl -sf localhost:8099/health/ready && break; sleep 1; done
           curl -sf localhost:8099/products | python -c "import json,sys; assert len(json.load(sys.stdin)) == 6"
           curl -sf localhost:8099/products/lap-001/insights | python -c "import json,sys; d=json.load(sys.stdin); assert d['recommendation']['action'] in ('BUY_NOW','WAIT','INSUFFICIENT_EVIDENCE')"
+
+  ui:
+    name: Browser test of the web UI (Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pyyaml prometheus-client==0.26.0 playwright==1.63.0
+      - run: python -m playwright install --with-deps chromium
+      - name: End-to-end test of the main shopping scenario
+        run: python -m pytest -q -rs tests/test_ui_e2e.py
+      - name: Screenshots of every screen in GREEN and RED mode
+        run: python scripts/ui_screenshots.py ui-screenshots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ui-screenshots
+          path: ui-screenshots/*.png

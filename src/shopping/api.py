@@ -96,7 +96,8 @@ def make_wsgi(app: Application) -> Callable:
             raise HttpError(400, "productId and question must be strings")
         sid = str(b.get("sessionId") or "anonymous")[:64]
         payload = app.service.assistant_payload(pid, _num(b.get("budget"), "budget"), tuple(b.get("brands") or ()))
-        return app.gateway.ask(question, payload, sid)
+        lang = b.get("lang") if b.get("lang") in ("sk", "en") else None
+        return app.gateway.ask(question, payload, sid, lang)
 
     @route("GET", "/status")
     def status(r):
@@ -258,6 +259,14 @@ def make_wsgi(app: Application) -> Callable:
     def placement(r):
         return {"target": app.policy.state()["placement_target"], "decisions": app.placement.decisions()}
 
+    @route("GET", "/ops/runtime", ops=True)
+    def runtime(r):
+        return app.runtime()
+
+    @route("GET", "/ops/carbon", ops=True)
+    def carbon(r):
+        return app.carbon()
+
     @route("GET", "/ops/drift", ops=True)
     def drift(r):
         return {"checks": app.evaluator.drift(), "models": app.registry.rows()}
@@ -318,7 +327,7 @@ def make_wsgi(app: Application) -> Callable:
                 if not authorised(environ):
                     raise HttpError(403, "metrics are internal: operator token required")
                 return respond(start_response, 200, app.prometheus().encode(), "text/plain; version=0.0.4")
-            if method == "GET" and (path in ("/", "/index.html") or path in ("/app.js", "/style.css")):
+            if method == "GET" and (path in ("/", "/index.html") or path in ("/app.js", "/style.css", "/ops.html", "/ops.js")):
                 seen["route"] = "static"
                 f = WEB / ("index.html" if path in ("/", "/index.html") else path.lstrip("/"))
                 return respond(start_response, 200, f.read_bytes(), mimetypes.guess_type(f.name)[0] or "text/plain", [("Content-Security-Policy", CSP)])

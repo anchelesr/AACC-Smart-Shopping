@@ -703,6 +703,117 @@
      ]
     }
    }
+  },
+  {
+   "id": 17,
+   "type": "timeseries",
+   "title": "ESTIMATE: gCO2e per assistant answer (average by mode)",
+   "description": "SCI-like estimate. R = one answer. (tokens x Wh per token) x carbon intensity of the signal; template, cache and refused answers count as 0. An estimate, not a measurement.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 34,
+    "w": 8,
+    "h": 8
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max by (mode) (shopping_assistant_estimated_gco2e_per_answer_sum) / max by (mode) (shopping_assistant_estimated_gco2e_per_answer_count)",
+     "legendFormat": "{{mode}}",
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "options": {}
+  },
+  {
+   "id": 18,
+   "type": "timeseries",
+   "title": "ESTIMATE: gCO2e per forecast job (average and 95th percentile)",
+   "description": "SCI-like estimate. R = one forecast job. Configured power x duration x carbon intensity of the signal. An estimate, not a measurement.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 34,
+    "w": 8,
+    "h": 8
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max(shopping_forecast_job_estimated_gco2e_sum) / max(shopping_forecast_job_estimated_gco2e_count)",
+     "legendFormat": "average",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "histogram_quantile(0.95, max by (le) (shopping_forecast_job_estimated_gco2e_bucket))",
+     "legendFormat": "p95",
+     "refId": "B"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "options": {}
+  },
+  {
+   "id": 19,
+   "type": "timeseries",
+   "title": "ESTIMATE: answers counted per mode",
+   "description": "Number of answers behind the average on the left.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 34,
+    "w": 8,
+    "h": 8
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max by (mode) (shopping_assistant_estimated_gco2e_per_answer_count)",
+     "legendFormat": "{{mode}}",
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "options": {}
   }
  ],
  "templating": {

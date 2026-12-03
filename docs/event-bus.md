@@ -51,7 +51,7 @@ Exactly-once delivery is not claimed; at-least-once with idempotent consumers gi
 | Consumer crashes after handling, before commit | The event is redelivered and skipped as a duplicate | `test_uncommitted_event_is_redelivered_after_a_crash` |
 | Handler fails temporarily or for good | Retried, then dead-lettered | `test_a_transient_failure_succeeds_on_retry`, `test_failing_handler_is_retried_then_dead_lettered` |
 | Malformed message | Dead-lettered, not retried | `test_poison_message_is_dead_lettered_not_retried` |
-| Broker restarts | Events survive on the persistent volume; consumers resume from the committed offsets | Round-trip integration tests (not yet run, see below) |
+| Broker restarts | Events survive on the persistent volume; consumers resume from the committed offsets | Round-trip integration tests (not run; the broker is not part of the final deployment, see [ADR-012](adr/ADR-012.md)) |
 | Mode change arrives late | The mode is also pulled, and the cache is at most 60 s old; events only shorten the delay | `test_mode_cache_is_at_most_60_seconds_old_and_events_invalidate_it` |
 
 ## Deployment

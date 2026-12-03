@@ -3,7 +3,8 @@ name: CI/CD
 # One pipeline from commit to a running system:
 #   lint -> tests (SQLite + PostgreSQL) -> manifests -> image (GHCR) -> deploy to a kind cluster -> smoke test.
 # The deploy job proves the adaptation on a real Kubernetes cluster: it changes the energy signal and checks the node taints
-# and the movement of the worker pod. Nothing here has run on GitHub yet when this file is written; see docs/implementation.md.
+# and the movement of the worker pod. First run on GitHub: 1 Dec 2026 (reported by the authors); see docs/implementation.md.
+# The image is pushed to GHCR only on a push to main; pull requests build and deploy to kind without publishing.
 
 on:
   push:

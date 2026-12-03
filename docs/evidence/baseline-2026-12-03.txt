@@ -1,0 +1,90 @@
+Baseline of branch final-submission
+date (UTC): 2026-12-03T19:30:41Z
+git commit: 99b4c6a  branch: final-submission
+Note: the energy signal, prices and emissions in the checks below are simulated and estimated, not measured.
+
+### $ python3 --version; pip list 2>/dev/null | grep -i -E '^(pytest|prometheus.client|pyyaml|psycopg|confluent)' 
+Python 3.13.18
+confluent-kafka            2.16.2
+prometheus_client          0.26.0
+psycopg                    3.3.9
+psycopg-binary             3.3.9
+pytest                     9.1.1
+PyYAML                     6.0.3
+pyyaml_env_tag             1.1
+[exit code: 0]
+
+### $ kustomize version; kubeconform -v; promtool --version | head -1; java -jar /tmp/claude-0/-home-claude/01343dc5-757a-5979-97bd-8eb68bee5656/scratchpad/tools/plantuml-1.2024.7.jar -version | grep -v -e JAVA_TOOL -e _JAVA_OPTIONS | head -1
+v5.4.3
+v0.6.7
+promtool, version 3.5.0 (branch: HEAD, revision: 8be3a9560fbdd18a94dedec4b747c35178177202)
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=34947 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+PlantUML version 1.2024.7 (Sat Sep 07 13:18:17 CEST 2024)
+[exit code: 0]
+
+### $ python3 -m pytest -q
+........................................................................ [ 27%]
+................................sss..................................... [ 54%]
+........................................................................ [ 82%]
+.......................s......................                           [100%]
+258 passed, 4 skipped in 8.10s
+[exit code: 0]
+
+### $ SHOPPING_TEST_POSTGRES=postgresql://postgres@127.0.0.1:55432/shopping_test python3 -m pytest -q
+........................................................................ [ 20%]
+....................................................................sss. [ 40%]
+........................................................................ [ 61%]
+........................................................................ [ 81%]
+..................................................................       [100%]
+351 passed, 3 skipped in 22.56s
+[exit code: 0]
+
+### $ kustomize build deploy/k8s/base | kubeconform -strict -summary -kubernetes-version 1.31.0
+Summary: 11 resources found parsing stdin - Valid: 11, Invalid: 0, Errors: 0, Skipped: 0
+[exit code: 0]
+
+### $ kustomize build deploy/k8s/overlays/kind | kubeconform -strict -summary -kubernetes-version 1.31.0
+Summary: 24 resources found parsing stdin - Valid: 24, Invalid: 0, Errors: 0, Skipped: 0
+[exit code: 0]
+
+### $ kustomize build deploy/k8s/overlays/ollama | kubeconform -strict -summary -kubernetes-version 1.31.0
+Summary: 26 resources found parsing stdin - Valid: 26, Invalid: 0, Errors: 0, Skipped: 0
+[exit code: 0]
+
+### $ kustomize build deploy/k8s/monitoring | kubeconform -strict -summary -kubernetes-version 1.31.0
+Summary: 10 resources found parsing stdin - Valid: 10, Invalid: 0, Errors: 0, Skipped: 0
+[exit code: 0]
+
+### $ promtool check rules deploy/k8s/monitoring/rules.yml
+Checking deploy/k8s/monitoring/rules.yml
+  SUCCESS: 10 rules found
+
+[exit code: 0]
+
+### $ python3 scripts/carbon_experiment.py --out /tmp/carbon-baseline.md > /dev/null; diff docs/carbon-experiment.md /tmp/carbon-baseline.md && echo 'carbon experiment: diff is empty'
+carbon experiment: diff is empty
+[exit code: 0]
+
+### $ PlantUML -checkonly on every diagram (v1.2024.7, the version used by CI)
+OK    docs/diagrams/01-import.puml
+OK    docs/diagrams/02-compare.puml
+OK    docs/diagrams/03-analysis.puml
+OK    docs/diagrams/04-recommendation.puml
+OK    docs/diagrams/05-monitoring.puml
+OK    docs/diagrams/06-carbon.puml
+OK    docs/diagrams/07-ai-explanation.puml
+OK    docs/diagrams/08-communication.puml
+OK    docs/diagrams/09-component.puml
+OK    docs/diagrams/c4-container.puml
+OK    docs/diagrams/c4-context.puml
+OK    docs/diagrams/carbon-policy-activity.puml
+OK    docs/diagrams/cicd-pipeline.puml
+OK    docs/diagrams/class-model.puml
+OK    docs/diagrams/component-llm-gateway.puml
+OK    docs/diagrams/deployment-kubernetes.puml
+OK    docs/diagrams/use-case.puml
+OK    docs/diagrams/detail/sequence-carbon-act.puml
+OK    docs/diagrams/detail/sequence-carbon-decide.puml
+OK    docs/diagrams/detail/sequence-carbon-place.puml
+diagrams checked: 20, failed: 0

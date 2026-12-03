@@ -91,6 +91,28 @@ Policy defaults live in Git (ConfigMap) and seed the first policy version. At ru
 
 For jobs we need a documented power estimate (a configured average power per worker and pool class) or a measurement if available (Kepler for pods, CodeCarbon for Python jobs; see [Observability](observability.md)). For assistant calls the energy is an **estimated value** derived from tokens and a configured factor per model class; the factor is an assumption to be calibrated and is reported as such. The estimate covers server-side compute, not laptop manufacturing or shipping. Energy savings and lower grid intensity are separate effects: shifting a fixed job can reduce emissions or cost even if energy stays the same, while retries, evictions and extra runtime can cancel the benefit.
 
+### SCI-like metric per answer and per forecast job
+
+The project reports an **SCI-like** intensity in the sense of the Green Software Foundation's Software Carbon Intensity, `SCI = ((E x I) + M) per R`, restricted to what the application can estimate. It is not a certified SCI score.
+
+| Item | Assistant answer | Forecast job |
+|---|---|---|
+| Functional unit R | one answer of the assistant | one forecast job run by the scheduler |
+| E (energy) | `(tokens_in + tokens_out) x wh_per_token / 1000` kWh, with `wh_per_token = 0.0004` Wh (configured assumption); the router assumes `tokens_out = MAX_OUT_TOKENS` (220), so the value is an upper bound | `POWER_W[pool] x duration_s / 3,600,000` kWh with `POWER_W` = 65 W (standard) or 45 W (eco), assumed average power |
+| I (intensity) | location-based carbon intensity of the signal at the time of the answer (gCO2e/kWh) | same, at the time of the run |
+| M (embodied) | not included (0) | not included (0) |
+| Result | `est_gco2e` stored with the router decision and returned by `/assistant/ask` (shown in the user banner) | `job_log.gco2e` |
+
+Special cases for answers: TEMPLATE, CACHE and REFUSED answers call no model and count as 0 gCO2e; an answer from an external model, or one made while the intensity is unknown, has no estimate and is left out of the metric rather than counted as 0.
+
+**Measurement boundary.** Server-side compute of the model call or the forecast job only. Excluded: the shopper's device, network transfer, the web tier, database, monitoring, idle power of nodes, embodied emissions (hardware manufacturing), and the training of the models.
+
+**What is an estimate.** All of it. The power and per-token factors are assumptions, tokens are the router's pre-call figures, and the intensity comes from the (simulated or configured) signal, not from a meter. The values are therefore labelled ESTIMATE in the user banner, on `/ops.html`, in `/ops/carbon` and in the dashboard, and they are suitable for comparing modes and showing the direction of the adaptation, not for reporting absolute emissions. A calibration with Kepler or CodeCarbon (see [Observability](observability.md)) would replace the assumed factors.
+
+**Metrics.** `shopping_assistant_estimated_gco2e_per_answer{mode}` and `shopping_forecast_job_estimated_gco2e` are histograms (`_bucket`, `_sum`, `_count`) derived from the database, so every pod exposes the same values; dashboards combine pods with `max`, not `sum`. The Grafana panels "ESTIMATE: gCO2e per assistant answer" and "ESTIMATE: gCO2e per forecast job" use the average (`_sum / _count`) and the 95th percentile.
+
+**Operator view.** `/ops.html` (operator token entered in a form, never in the URL) shows the simulated signal, mode, reason, policy version, override, target pool, the latest Placement Controller decisions, the node and pool of the worker pod (from heartbeats written by the worker and controller into the database, so no RBAC for pods is needed), scheduler decisions, router decisions by mode, the active forecast model and the estimates above; it refreshes every 2.5 s. Endpoints: `GET /ops/runtime`, `GET /ops/carbon`.
+
 ## Evaluation plan (NFR-10)
 
 1. Replay the same simulated 7-day trace of intensity, price and renewable flag three times with the same forecast jobs and assistant questions.

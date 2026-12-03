@@ -54,7 +54,7 @@ After revision 2 we went through the lecture notes (sessions 1 to 7, as supplied
 | C4 and 4+1 views | Context and container views added, plus a table of views. | [architecture](architecture.md), [c4-context](diagrams/c4-context.puml), [c4-container](diagrams/c4-container.puml) |
 | Business alignment and stakeholders | Product owner and cluster platform added as stakeholders; a framing section. | [specification](project-specification.md) |
 
-ADR-011, ADR-013 and ADR-014 are **proposed**; they take effect once the authors confirm them (ADR-015 and ADR-016 were accepted in revision 4). Two points in the lecture notes were not adopted as written: the figure for "99.9 % availability" per year in the notes is wrong (it is about 8.8 hours, not 1.5 days), and we use the corrected value; and we did not use the group-project and exam tabs, which were not part of the supplied file.
+ADR-011, ADR-013 and ADR-014 were **proposed** in revision 3 and are marked Accepted since 4 December 2026 according to the implementation (the authors still confirm them) (ADR-015 and ADR-016 were accepted in revision 4). Two points in the lecture notes were not adopted as written: the figure for "99.9 % availability" per year in the notes is wrong (it is about 8.8 hours, not 1.5 days), and we use the corrected value; and we did not use the group-project and exam tabs, which were not part of the supplied file.
 
 ## Revision 4: decisions approved by the authors
 

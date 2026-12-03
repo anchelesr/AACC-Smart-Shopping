@@ -64,6 +64,8 @@ CREATE TABLE IF NOT EXISTS market_scan_runs (id INTEGER PRIMARY KEY AUTOINCREMEN
 CREATE TABLE IF NOT EXISTS market_signals (id INTEGER PRIMARY KEY AUTOINCREMENT, computed_at TEXT NOT NULL, topic TEXT NOT NULL, label TEXT, categories TEXT,
                                            mentions INTEGER NOT NULL, sources INTEGER NOT NULL, window_days INTEGER NOT NULL, active INTEGER NOT NULL, samples TEXT);
 CREATE TABLE IF NOT EXISTS market_events (id INTEGER PRIMARY KEY AUTOINCREMENT, topic TEXT NOT NULL, category TEXT, note TEXT, valid_until TEXT NOT NULL, set_by TEXT, set_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS process_heartbeats (pod TEXT PRIMARY KEY, role TEXT NOT NULL, node TEXT, seen_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS cluster_nodes (node TEXT PRIMARY KEY, pool TEXT, ready INTEGER NOT NULL, blocked INTEGER NOT NULL, seen_at TEXT NOT NULL);
 """
 
 

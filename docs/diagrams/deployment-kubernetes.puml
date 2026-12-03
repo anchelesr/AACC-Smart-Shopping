@@ -1,5 +1,5 @@
 @startuml
-title Smart Shopping - Proposed Kubernetes Deployment (design, not a running cluster)
+title Smart Shopping - Kubernetes deployment (overlays/kind, as built by kustomize)
 skinparam shadowing false
 skinparam backgroundColor white
 skinparam dpi 130
@@ -23,70 +23,47 @@ skinparam LegendBackgroundColor #FAF5F5
 skinparam LegendBorderColor #B52330
 top to bottom direction
 
-node "Shopper / Operator Browser" as Browser #FFFFFF
+node "Shopper / Operator Browser\n(port-forward to the Service)" as Browser #FFFFFF
 
-cloud "CI/CD\nGitHub Actions + container registry\nGitOps controller" as CICD
-cloud "External LLM Provider\n(large model, European provider preferred)" as LLM
-cloud "Approved price source\n(CSV or API)" as Src
-cloud "Electricity Maps API (optional, live)" as EMaps
+cloud "GitHub Actions + GHCR\n(push-based deploy to a throw-away kind cluster)" as CICD
+cloud "Energy signal\nSIMULATED: PUT /ops/simulation\n(Electricity Maps adapter exists, not deployed)" as SIG
 
-node "Kubernetes cluster - namespace smart-shopping" {
-  node "Ingress + TLS" as Ingress
-  node "Pool standard (fast, default)" as PS {
-    node "Frontend Deployment\n(Shopper Client, Operator Console)\n2 proposed replicas" as FE
-    node "Backend Deployment\nShopping API, Assistant Service,\nLLM Gateway, Policy admin, Watch Monitor\n2-3 proposed replicas (HPA)" as API
-    database "PostgreSQL 16\nStatefulSet + PVC (demo)" as DB
-    node "Kafka (KRaft, 1 broker)\ntopics price.changed, mode.changed,\nevents.dead" as EB
-    node "Prometheus + Grafana\n+ OpenTelemetry collector" as Mon
+node "Kubernetes cluster (kind), namespace shopping" {
+  node "Pool standard (label energy-pool=standard)" as PS {
+    node "Deployment shopping-api\n2 replicas, Service shopping-api\nREST API, web UI, /ops, /metrics\ntolerates the taint, nodeSelector standard" as API
+    database "StatefulSet postgres (PostgreSQL 16)\nvolume claim, tolerates the taint" as DB
+    node "Deployment prometheus\nrules, pod discovery (Role)" as Prom
+    node "Deployment grafana\nprovisioned dashboard (19 panels)" as Graf
   }
-  node "Controllers (CronJobs and one Deployment)" as CTL {
-    node "carbon-controller CronJob, every 5 min\nCarbon Monitor + Policy Engine evaluation" as CC
-    node "forecast-scheduler CronJob, every 15 min\nJob Scheduler (starts weekly evaluation Job)" as FSch
-    node "watch-check CronJob, every 30 min\nWatch Monitor (price watch alerts)" as WChk
-    node "price-import CronJob, daily\nPrice Importer (concurrencyPolicy Forbid)" as Imp
-    node "placement-controller Deployment (Helm chart)\nPlacement Controller" as PCd
-  }
-  node "Flexible workloads (steered by taints)" as FLEX {
-    node "Forecast Worker and Model Evaluation Jobs\nparallelism set by operating mode" as FWJ
-    node "Local Model Runtime Deployment\n(small open-weight model)" as LMRd
-  }
-  node "Pool eco (simulated low-carbon / low-price node group)" as PE
-  node "Energy Signal Simulator Deployment\nintensity, price, renewable flag,\nPrometheus metrics" as SIM
-  node "Kepler DaemonSet (pod energy metrics)" as Kep
-  node "ConfigMap (policy defaults)\nSecrets (credentials)" as Cfg
+  node "Deployment shopping-controller (1 replica)\nCarbon Monitor, Policy Engine, Placement Controller\ntolerates the taint, ServiceAccount shopping-controller" as CTL
+  node "Deployment shopping-worker (1 replica)\nJob Scheduler, Forecast Worker, Model Evaluator, Watch check\nNO toleration: the movable workload" as WK
+  node "Pool eco (label energy-pool=eco)\nSIMULATED: an ordinary node" as PE
+  node "ClusterRole shopping-node-tainter\nget, list, patch on nodes only" as RBAC
+  node "ConfigMap shopping-config\nSecrets shopping-ops, postgres, grafana-admin" as Cfg
 }
+node "Deployment ollama (overlays/ollama only)\nreal local models, no toleration" as OLL
 
-Browser --> Ingress : HTTPS
-Ingress --> FE
-Ingress --> API : /api
+Browser --> API : HTTP
 API --> DB : SQL
-API --> LMRd : small model
-API --> LLM : large model
-CC --> SIM : read signals
-CC ..> EMaps : optional
-CC --> DB : samples, mode
-FSch --> FWJ : create Jobs
-FWJ --> DB : forecasts, logs
-Imp --> Src : fetch batches
-Imp --> DB : upsert
-WChk --> DB : alerts
-CTL --> EB : publish and\nsubscribe events
-EB --> API : mode.changed
-PCd --> FLEX : taints\n(evict, reschedule)
-FLEX ..> PE : AMBER, RED,\nrenewable
-CTL ..> Mon
-API ..> Mon
-FLEX ..> Mon
-Kep ..> Mon
-CICD --> API : image tags in Git,\nsynchronised
+WK --> DB : SQL
+CTL --> DB : SQL (mode, heartbeats)
+API ..> OLL : local model\n(optional)
+CTL --> SIG : read signals
+CTL --> RBAC : uses
+CTL --> WK : taint energy-role=\nblocked:NoExecute\n(evict, reschedule)
+WK ..> PE : RED, AMBER,\nrenewable
+OLL ..> PE : moves with the worker
+Prom ..> API : scrape /metrics
+Prom ..> WK : scrape /metrics
+Prom ..> CTL : scrape /metrics
+Graf --> Prom : PromQL
+CICD --> API : image tag (commit SHA),\nkubectl apply -k
 
 legend bottom
-  Operating mode and policy live in the database and are read by every workload (no redeploy to change them);
-  the events only tell consumers earlier. The Placement Controller changes taints so flexible workloads move between pools
-  (standard pool in GREEN, eco pool in AMBER, RED or when renewable energy is available).
-  Topics: price.changed (Price Importer to Job Scheduler), mode.changed (Policy Engine to Job Scheduler, Gateway, Placement Controller).
-  ConfigMap (policy defaults) and Secrets (credentials) are mounted by the backend and the controllers.
-  The CronJobs only start work; carbon policy, deadlines and idempotency are enforced by persisted state.
-  concurrencyPolicy Forbid avoids overlapping runs but does not guarantee exactly-once execution.
+  Built from `kustomize build deploy/k8s/overlays/kind`: 3 Deployments of one image (api, worker, controller), 1 StatefulSet (PostgreSQL),
+  Prometheus and Grafana, the controller's RBAC, ConfigMap and Secrets. There is no Ingress (port-forward), no broker, no CronJob.
+  The Placement Controller taints the non-target pool; the worker (and Ollama) have no toleration and move to the target pool
+  (standard in GREEN, eco in AMBER, RED or when renewable energy is available). The eco pool and the signal are simulated.
+  The mode and the policy live in the database and are read by every process; processes find each other's state through the database.
 endlegend
 @enduml

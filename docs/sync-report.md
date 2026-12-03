@@ -79,7 +79,7 @@ The authors supplied a detailed shopper use-case diagram and six sequence diagra
 | Message numbers | The numbers quoted for ASUC-01 were recomputed from the new source |
 | Diagrams against code | The advice rules, alternatives and watch behaviour in the diagrams match `advice.py`, `catalog.py` and `watch.py`, which are covered by tests; the other diagrams describe a design that has no code yet |
 
-**Not verified:** the integration tests, the demonstration and the Kubernetes manifests against a real Kafka broker or cluster (no container runtime was available); the GitHub workflows (they have not run on GitHub); the watch and advice code behind a real REST API, PostgreSQL and a CronJob (none exists yet: `watch-check` is shown in the diagram and described, but there is no manifest or entry point); the retention of inactive device identifiers (proposed, not implemented).
+**Not verified (statement of the revision 6 report; the current state is in [implementation.md](implementation.md)):** the integration tests, the demonstration and the Kubernetes manifests against a real Kafka broker or cluster (no container runtime was available); the GitHub workflows (they have not run on GitHub); the watch and advice code behind a real REST API, PostgreSQL and a CronJob (none exists yet: `watch-check` is shown in the diagram and described, but there is no manifest or entry point); the retention of inactive device identifiers (proposed, not implemented).
 
 ## Open points and assumptions
 
@@ -167,8 +167,8 @@ The authors asked for a system that is deployable and operable for the final pro
 
 | Check | Result |
 | --- | --- |
-| Tests on SQLite | 204 passed, 4 skipped (three Kafka integration tests, one PostgreSQL-only test) |
-| Tests on PostgreSQL 16 | 279 passed, 3 skipped, including three processes started together on an empty database |
+| Tests on SQLite | 266 passed, 4 skipped on 3 Dec 2026 (three Kafka integration tests, one PostgreSQL-only test) |
+| Tests on PostgreSQL 16 | 364 passed, 3 skipped on 3 Dec 2026, including three processes started together on an empty database |
 | Manifests | `kustomize build` and `kubeconform -strict` (Kubernetes 1.31.0) accept `base`, `overlays/kind` and `overlays/ollama` (11, 24, 26 resources) |
 | Monitoring files | `promtool` accepts the rules and the configuration; the exposition parses with the Prometheus parser |
 | Workflows and scripts | `actionlint`, `yamllint`, `shellcheck`: no findings. No workflow has run on GitHub |

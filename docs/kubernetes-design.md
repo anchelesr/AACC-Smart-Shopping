@@ -1,6 +1,8 @@
-# Kubernetes, monitoring and deployment (planned)
+# Kubernetes, monitoring and deployment
 
-Our proposed Kubernetes setup separates services that must stay available from jobs that run at certain times, and it has two node pools so that flexible workloads can move. The table is the intended configuration, not proof of a working cluster. The energy policy itself is described in [Carbon- and price-adaptive operation](carbon-adaptation.md). A local cluster (for example minikube with several nodes and a network plugin that gives the nodes a shared network) is enough to demonstrate it; a real deployment would use node groups in different zones.
+> **Status 4 December 2026.** The table below is the original design. What is deployed (`kustomize build deploy/k8s/overlays/kind`) is smaller: three Deployments of one image (`shopping-api`, `shopping-worker` = the movable workload, `shopping-controller` = one replica that senses, decides and places), a PostgreSQL StatefulSet, Prometheus, Grafana and the RBAC of the controller (get, list, patch on nodes). **Not part of the final deployment:** CronJobs and Jobs, the horizontal pod autoscaler, a Kafka broker, OpenTelemetry, Kepler and GitOps; the reasons are in [ADR-005](adr/ADR-005.md), [ADR-009](adr/ADR-009.md), [ADR-012](adr/ADR-012.md) and [ADR-014](adr/ADR-014.md). The deployment diagram shows the deployed state. The "eco" pool of the kind cluster is an ordinary node with a label (simulated).
+
+Our proposed Kubernetes setup separates services that must stay available from jobs that run at certain times, and it has two node pools so that flexible workloads can move. The table is the intended configuration, not a description of the deployed one. The energy policy itself is described in [Carbon- and price-adaptive operation](carbon-adaptation.md). A local cluster (for example minikube with several nodes and a network plugin that gives the nodes a shared network) is enough to demonstrate it; a real deployment would use node groups in different zones.
 
 ![Kubernetes deployment](diagrams/previews/deployment-kubernetes.png)
 

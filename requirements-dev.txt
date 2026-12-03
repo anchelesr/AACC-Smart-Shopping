@@ -1,0 +1,4 @@
+# Extra packages for the full test suite (manifest tests, metrics parser, browser tests). Not needed to run the application.
+pyyaml==6.0.3
+prometheus-client==0.26.0
+# optional, browser tests only: playwright==1.63.0  (then: playwright install chromium)

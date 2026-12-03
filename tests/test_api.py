@@ -81,6 +81,16 @@ def test_compare(api):
     assert c.call("GET", "/products/compare?ids=lap-001")[0] == 400 and c.call("GET", "/products/compare?ids=a,b,c,d")[0] == 400
 
 
+def test_assistant_answer_names_route_model_mode_and_language(api):
+    c, _, _ = api
+    r = c.call("POST", "/assistant/ask", {"productId": "lap-001", "question": "Should I buy now?", "sessionId": "m1"})[1]
+    assert {"route", "model", "mode", "lang"} <= set(r)
+    assert r["mode"] in ("GREEN", "AMBER", "RED") and r["lang"] == "en"
+    assert (r["model"] is not None) == (r["route"] in ("SMALL", "LARGE", "CACHE"))      # a template names no model
+    assert c.call("POST", "/assistant/ask", {"productId": "lap-001", "question": "", "lang": "sk", "sessionId": "m2"})[1]["lang"] == "sk"
+    assert c.call("POST", "/assistant/ask", {"productId": "lap-001", "question": "", "lang": "xx", "sessionId": "m3"})[1]["lang"] == "en"
+
+
 def test_assistant_ask_and_refusal(api):
     c, _, _ = api
     code, r, _ = c.call("POST", "/assistant/ask", {"productId": "lap-001", "question": "Should I buy now?", "sessionId": "s"})
@@ -198,3 +208,52 @@ def test_metrics_parse_with_the_official_prometheus_parser(api):
     app.step()
     families = list(parser.text_string_to_metric_families(c.call("GET", "/metrics", headers=OPS)[1]))
     assert len(families) > 30
+
+
+def test_ops_runtime_reports_worker_node_and_pool_from_heartbeats(api, monkeypatch):
+    c, app, clock = api
+    assert c.call("GET", "/ops/runtime")[0] in (401, 403)
+    monkeypatch.setenv("POD_NAME", "worker-abc")
+    monkeypatch.setenv("NODE_NAME", "eco-1")
+    monkeypatch.setenv("SHOPPING_ROLE", "worker")
+    app.step_control()
+    app.step_work()
+    code, rt, _ = c.call("GET", "/ops/runtime", headers=OPS)
+    assert code == 200
+    assert {n["node"] for n in rt["nodes"]} >= {"standard-1", "eco-1"}
+    w = [x for x in rt["worker"] if x["pod"] == "worker-abc"][0]
+    assert (w["node"], w["pool"], w["running"]) == ("eco-1", "eco", True)
+    clock.advance(minutes=10)
+    rt2 = c.call("GET", "/ops/runtime", headers=OPS)[1]
+    assert "target_pool" in rt2 and "fresh_within_s" in rt2
+    assert [x for x in rt2["worker"] if x["pod"] == "worker-abc"][0]["running"] is False
+
+
+def test_ops_carbon_and_histogram_metrics_are_estimates(api):
+    c, app, clock = api
+    code, body, _ = c.call("GET", "/ops/carbon", headers=OPS)
+    assert code == 200 and body["label"] == "ESTIMATE" and "notice" in body
+    c.call("POST", "/assistant/ask", {"productId": "lap-001", "question": "Should I buy now?", "sessionId": "g1"})
+    body = c.call("GET", "/ops/carbon", headers=OPS)[1]
+    assert sum(x["count"] for x in body["router"]) >= 1
+    text = c.call("GET", "/metrics", headers=OPS)[2 - 1]
+    assert "# TYPE shopping_assistant_estimated_gco2e_per_answer histogram" in text
+    assert "# TYPE shopping_forecast_job_estimated_gco2e histogram" in text
+    assert 'shopping_forecast_job_estimated_gco2e_bucket{le="+Inf"}' in text
+
+
+def test_answer_reports_estimated_gco2e(api):
+    c, app, clock = api
+    r = c.call("POST", "/assistant/ask", {"productId": "lap-001", "question": "Should I buy now?", "sessionId": "g2"})[1]
+    assert "est_gco2e" in r and "ESTIMATE" in r["estimate_note"]
+    assert r["est_gco2e"] is None or r["est_gco2e"] >= 0
+
+
+def test_ops_page_and_script_are_served_without_inline_code(api):
+    c = api[0]
+    for path, ctype in (("/ops.html", "text/html"), ("/ops.js", "javascript")):
+        code, body, h = c.call("GET", path)
+        assert code == 200 and ctype in h["Content-Type"]
+        assert "script-src 'self'" in h.get("Content-Security-Policy", "")
+    html = c.call("GET", "/ops.html")[1]
+    assert "<script>" not in html and "style=" not in html and "http" not in html.replace("https://", "x").split("<footer>")[0].replace("http-equiv", "")

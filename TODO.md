@@ -8,12 +8,13 @@ Smart Shopping advises whether to buy or wait for a laptop (price history, prese
 
 ## 2. Current Project Status
 
-- **Code and tests are in good shape:** 204 tests pass on SQLite and 279 on PostgreSQL 16 (3 Kafka tests skipped).
-- **Everything that needs a cluster, a registry or GitHub has never run:** deployment, eviction of the worker pod after a taint, RBAC, node labels, Prometheus scrape, Grafana dashboard, Ollama image and a real model, all four GitHub workflows. Only static checks exist (`kustomize`, `kubeconform`, `promtool`, `actionlint`, `yamllint`, `shellcheck`) plus a fake Kubernetes API for the controller.
-- **The video is not recorded**, the work is not pushed, and nothing has been submitted.
+- **Code and tests are in good shape:** on 3 Dec 2026, 266 tests pass on SQLite (4 skipped) and 364 on PostgreSQL 16 (3 Kafka tests skipped). Same numbers as README and `docs/implementation.md`; start of the final work: 258 / 351 ([baseline](docs/evidence/baseline-2026-12-03.txt)).
+- **Cluster, registry and GitHub have run (reported by the authors, 1 Dec 2026, screenshots held by the authors):** six green jobs of `ci-cd.yml` including the kind deployment and the smoke test; `demo-up.sh` on a local kind cluster; `demo-scenario.sh --auto` (worker moved to the eco pool and back); Prometheus 4/4 targets and 16 panels with data; Ollama image built and deployed. **Still open:** answers of a real model in the three modes (T010), the evidence file of `scripts/record-demo.sh` on kind, panels 17–19 and `/ops.html` on the cluster.
+- **The video is not recorded** and nothing has been submitted. The code is on GitHub (T001); the branch `final-submission` of 3 Dec 2026 still has to be pushed by the authors.
+- **Final work of 3 Dec 2026 (prompts 1–5, branch `final-submission`):** baseline evidence, rebuilt web UI with screenshots and a Playwright test, `/ops.html` operator page, SCI-like gCO2e metrics and Grafana panels, `scripts/record-demo.sh`, 4:45 video script and `docs/DEMO.md`, documentation reconciled with the code.
 - **Carbon claim (T012 DONE):** the default simulator window is now in the intensity trough (00:00–04:00 UTC): adaptive −9.5 % intensity at job start, −6.2 % per job; the old window is kept as counter-example scenario B (+0.7 % / +11.5 %). All values are simulated estimates.
 - **Authors' own items are open:** reflections in the AI usage log, the three-version comparison table, the unnamed NASA standard, review of the tool's unconfirmed decisions.
-- **Source conflicts:** see section 11 (design documents still describe CronJobs, Jobs, GitOps pull and Kafka in the cluster; the implementation differs). The official assignment (Teams screenshots) wins; the lecture PDFs in the project were not re-read for this plan.
+- **Source conflicts:** resolved on 3 Dec 2026 by status notes in ADR-005, 009, 012, 013, 014, `docs/kubernetes-design.md` and the redrawn diagrams: CronJobs, Jobs, GitOps pull, Kafka in the cluster, OpenTelemetry and Kepler are not part of the final deployment. The official assignment (Teams screenshots) wins; the lecture PDFs in the project were not re-read for this plan.
 
 ## 3. Requirements Coverage
 
@@ -44,7 +45,7 @@ Source of requirements R1–R7: the Teams assignment "Final Project submission".
 - [x] **D04** Job Scheduler with leases, deadline that always wins, estimated kWh/gCO2e (`tests/test_forecast_scheduler.py`).
 - [x] **D05** Forecast worker, evaluator, model registry with fallback and pin (same file).
 - [x] **D06** LLM Gateway: guardrails, router, cache, memory, trace, review queue (`tests/test_llm_gateway.py`).
-- [x] **D07** PostgreSQL and SQLite back ends; whole suite on both (279 passed on PostgreSQL 16).
+- [x] **D07** PostgreSQL and SQLite back ends; whole suite on both (364 passed on PostgreSQL 16, 3 Dec 2026).
 - [x] **D08** Process roles `api|worker|controller|all`, three real processes on one PostgreSQL (`tests/test_roles_simulation.py`).
 - [x] **D09** `KubernetesApiCluster` over real HTTP against `tests/fake_k8s.py` (test double, not Kubernetes).
 - [x] **D10** Prometheus exposition parses with the official parser; rules and dashboard use only existing metrics (`tests/test_api.py`, `tests/test_k8s_manifests.py`).
@@ -173,8 +174,8 @@ Source of requirements R1–R7: the Teams assignment "Final Project submission".
 - **Acceptance:** [ ] all tasks above reach their acceptance criteria; [ ] no new unverified claims in the docs.
 
 ### T018 — Replace "not verified" with evidence in the documents
-- [ ] **T018 completed**
-- **Status:** TODO · **Effort:** M · **Files:** `docs/implementation.md` ("Not verified", status table), `README.md` status paragraph, `docs/cicd.md`, `docs/observability.md`, `docs/sync-report.md`, `docs/verification-plan.md` (V-10, V-09)
+- [x] **T018 completed**
+- **Status:** DONE (3 Dec 2026: README, `docs/implementation.md`, `cicd.md`, `observability.md`, `verification-plan.md`, `sync-report.md`, `event-bus.md`, ADRs; remaining gaps listed there; the link to the green run and the real-model evidence are marked "bude doplnené") · **Effort:** M · **Files:** `docs/implementation.md` ("Not verified", status table), `README.md` status paragraph, `docs/cicd.md`, `docs/observability.md`, `docs/sync-report.md`, `docs/verification-plan.md` (V-10, V-09)
 - **Depends on:** T002–T004, T010–T011
 - **Steps:** state only what was observed, with date and how; leave remaining gaps listed.
 - **Acceptance:** [ ] every "never run" sentence is either true or replaced by evidence; [ ] counts of tests match the last run.
@@ -191,34 +192,34 @@ Source of requirements R1–R7: the Teams assignment "Final Project submission".
 - [ ] **T021 Golden set ≥ 30 cases (NFR-11, V-16) and router comparison (V-18)** — TODO · L. `tests/`, `llm/gateway.py`. Acceptance: groundedness rate reported; always-small vs always-large vs router compared on tokens, Wh, gCO2e, cost.
 - [ ] **T022 Load test (NFR-01, V-05)** — TODO · M. 20 RPS replay, p95 ≤ 2 s report; note single DB connection lock as a likely bottleneck.
 - [ ] **T023 Availability probe (NFR-17, V-14)** — TODO · M. Probe `/health/ready` and one insights call per minute; report measured availability and repair time after killing a pod.
-- [ ] **T024 Redraw `deployment-kubernetes` and `cicd-pipeline` diagrams** — TODO · M. They show CronJobs/Jobs/Kafka and GitOps pull; the manifests have three Deployments, no Kafka, push-based CI deploy. Acceptance: diagrams compile and agree with `deploy/k8s` and `ci-cd.yml`.
-- [ ] **T025 Automated browser test of the frontend** — TODO · M. Playwright, from the revision-8 manual run.
+- [x] **T024 Redraw `deployment-kubernetes` and `cicd-pipeline` diagrams** — DONE (3 Dec 2026; `c4-container` redrawn too; all 20 PlantUML files compile) · M. Was: They show CronJobs/Jobs/Kafka and GitOps pull; the manifests have three Deployments, no Kafka, push-based CI deploy. Acceptance: diagrams compile and agree with `deploy/k8s` and `ci-cd.yml`.
+- [x] **T025 Automated browser test of the frontend** — DONE (`tests/test_ui_e2e.py`, CI job `ui`) · M. Playwright, from the revision-8 manual run.
 - [ ] **T026 Build the image on the real base and harden** — TODO · S. Confirm `python:3.12-slim` build in CI (done by T002); pin versions; add image scan if time.
 - [ ] **T027 Run the Kafka integration tests (`events.yml`)** — TODO · S. Never run; either fix or mark the workflow optional.
-- [ ] **T028 Re-run PlantUML syntax check (`docs-validate.yml`)** — TODO · S. Not run since revision 7.
+- [x] **T028 Re-run PlantUML syntax check (`docs-validate.yml`)** — DONE (3 Dec 2026, 20 of 20 files) · S.
 
 ## 8. Optional Tasks — P3
 
-- [ ] **T030** Buttons for `/ops/simulation` in the operator console (S–M).
+- [x] **T030** Buttons for `/ops/simulation`: DONE on `/ops.html` (presets GREEN 120, AMBER 350, RED 520 g, custom values, clear).
 - [ ] **T031** Measured energy with Kepler/CodeCarbon instead of estimates (L; excluded by the authors' decision, only if time and a supporting environment exist).
 - [ ] **T032** TLS, rate limiting, user management for operator endpoints (L).
 - [ ] **T033** Persistent Prometheus storage, PostgreSQL backup, Grafana login (M).
 - [ ] **T034** Test Electricity Maps adapter with a real token (S).
 - [ ] **T035** Argo CD / GitOps pull as described in ADR-009, CronJobs for scheduler (L).
-- [ ] **T036** Market signals from public news (optional extension, `docs/market-signals.md`). Status VERIFY: implemented and unit-tested without network (51 market tests; 255 passed on SQLite, 348 on PostgreSQL); six topics, titles plus feed tags, description and hashtags; never run against the real feeds. Remaining: run once with `SHOPPING_MARKET_SCAN=on` on a machine with internet and check `/ops/market`; check feed licences and the BBC and NPR 1019 URLs; authors review the six-topic dictionary and the rule that tags/description only confirm; add `SHOPPING_MARKET_SCAN` to the deployment only after the cluster has internet access (S).
+- [ ] **T036** Market signals from public news (optional extension, `docs/market-signals.md`). Status VERIFY: implemented and unit-tested without network (51 market tests; the whole suite: 266 passed on SQLite, 364 on PostgreSQL, 3 Dec 2026); six topics, titles plus feed tags, description and hashtags; never run against the real feeds. Remaining: run once with `SHOPPING_MARKET_SCAN=on` on a machine with internet and check `/ops/market`; check feed licences and the BBC and NPR 1019 URLs; authors review the six-topic dictionary and the rule that tags/description only confirm; add `SHOPPING_MARKET_SCAN` to the deployment only after the cluster has internet access (S).
 
 ## 9. Testing and Validation
 
 | Check | Command or evidence | Status |
 |---|---|---|
-| Unit and API tests, SQLite | `python -m pytest -q` (expect 204 passed, 4 skipped; with `kustomize` on PATH) | DONE |
-| Tests on PostgreSQL | `SHOPPING_TEST_POSTGRES=<throw-away db> python -m pytest -q` (279 passed, 3 skipped) | DONE |
+| Unit and API tests, SQLite | `python -m pytest -q` (266 passed, 4 skipped on 3 Dec 2026; with `kustomize` on PATH) | DONE |
+| Tests on PostgreSQL | `SHOPPING_TEST_POSTGRES=<throw-away db> python -m pytest -q` (364 passed, 3 skipped on 3 Dec 2026) | DONE |
 | Manifests | `kustomize build deploy/k8s/overlays/ollama \| kubeconform -strict -kubernetes-version 1.31.0` | DONE |
 | Prometheus files | `promtool check rules deploy/k8s/monitoring/rules.yml` | DONE |
 | Workflow syntax | `actionlint .github/workflows/*.yml` | DONE |
 | Real CI run | Actions tab; six green checks on 2026-12-01 (screenshot) | IN PROGRESS (T002: confirm package and artifact) |
 | Cluster smoke test | `scripts/smoke.sh` in CI on kind, job green 2026-12-01 | IN PROGRESS (T003: also by hand) |
-| Eviction and RBAC | smoke step 4 passed in CI; `scripts/demo-scenario.sh` + controller logs still to check | IN PROGRESS (T004) |
+| Eviction and RBAC | smoke step 4 passed in CI; `demo-scenario.sh --auto` on kind (1 Dec); `scripts/record-demo.sh` adds a dated evidence file | DONE (T004); new evidence file to be recorded |
 | Model exchange | `/ops/traces` in GREEN, AMBER, RED | TODO (T010) |
 | Live monitoring | Prometheus targets and rules, Grafana panels; screenshots 2026-12-01 | DONE (T011) |
 | Carbon experiment | `python scripts/carbon_experiment.py` + diff | DONE; T012 decided (window 00:00–04:00) |
@@ -227,9 +228,9 @@ Source of requirements R1–R7: the Teams assignment "Final Project submission".
 ## 10. Documentation and Presentation
 
 - [ ] Video script followed and video recorded (T005).
-- [ ] README and `implementation.md` status updated with real evidence (T018).
+- [x] README and `implementation.md` status updated with real evidence (T018).
 - [ ] AI usage log reflections and three-version table (T014, T015).
-- [ ] Deployment and CI diagrams redrawn (T024).
+- [x] Deployment and CI diagrams redrawn (T024).
 - [ ] PDF rebuilt (T019).
 - [ ] Prepare to answer: why Deployments instead of CronJobs; why the adaptive scheduler is worse on the default simulator; what is estimated and what is measured; what happens if the Kubernetes API or the energy feed is down; why the deadline wins over the mode.
 - [ ] Have ready screenshots of the green pipeline, the dashboard and the taint/eviction output.
@@ -246,7 +247,7 @@ Source of requirements R1–R7: the Teams assignment "Final Project submission".
 | Default simulator makes the carbon result unfavourable | Weak R5 | Done in T012: default window in the trough, old window reported as counter-example |
 | Video over 5 minutes because evictions are slow | Penalty | Cut waits, keep the clock visible; rehearse |
 | Authors' items cannot be done by the tool (reflections, version 1 of the comparison, NASA standard) | Incomplete course documentation | Do T014–T016 in parallel with technical work |
-| **Source conflicts:** `docs/kubernetes-design.md`, `cicd.md`, the deployment and CI diagrams, ADR-005/009 describe CronJobs, Jobs, Kafka in the cluster and GitOps pull; `docs/submission-note.md` lists ADR statuses | Documents contradict the implementation | Differences are recorded in `implementation.md` rows 2, 12, 17, 22; resolve in T013, T024 |
+| **Source conflicts (resolved 3 Dec 2026 by status notes and redrawn diagrams):** `docs/kubernetes-design.md`, `cicd.md`, the deployment and CI diagrams, ADR-005/009 describe CronJobs, Jobs, Kafka in the cluster and GitOps pull; `docs/submission-note.md` lists ADR statuses | Documents contradict the implementation | Differences are recorded in `implementation.md` rows 2, 12, 17, 22; resolve in T013, T024 |
 | Unclear: exact grading criteria and whether the lecture material in the project is binding | Possible missed requirement | Re-read the original assignment text before T006 |
 
 ## 12. Recommended Execution Order

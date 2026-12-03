@@ -1,5 +1,5 @@
 @startuml
-title Smart Shopping - C4 Level 2: Containers (runtime units)
+title Smart Shopping - C4 Level 2: Containers (runtime units as deployed)
 skinparam shadowing false
 skinparam backgroundColor white
 skinparam dpi 130
@@ -24,15 +24,12 @@ actor Shopper
 actor Operator
 
 rectangle "Smart Shopping" {
-  rectangle "Web Frontend\n[container]\nShopper Client, Operator Console" as FE
-  rectangle "Backend\n[container, modular]\nShopping API, Assistant Service,\nLLM Gateway, Policy admin,\nWatch Monitor (watchlist)" as BE
-  rectangle "Controllers\n[CronJobs]\nCarbon Monitor + Policy Engine,\nJob Scheduler, Price Importer,\nWatch Monitor (price check)" as CTL
-  rectangle "Placement Controller\n[container]" as PC
-  rectangle "Forecast Workers and Evaluation\n[Jobs]\nForecast Worker, Model Evaluator,\nForecast Model Adapter" as WK
-  rectangle "Local Model Runtime\n[container]\nsmall open-weight model" as LM
-  rectangle "Event Bus\n[Kafka]\nprice.changed, mode.changed, events.dead" as EB
+  rectangle "API (role api)\n[Deployment shopping-api]\nweb pages (Shopper Client, Operator Console),\nShopping API, Assistant Service,\nLLM Gateway, Policy admin,\nWatch Monitor (watchlist)" as BE
+  rectangle "Controller (role controller)\n[Deployment shopping-controller]\nCarbon Monitor, Policy Engine,\nPlacement Controller" as CTL
+  rectangle "Worker (role worker)\n[Deployment shopping-worker]\nJob Scheduler, Forecast Worker,\nModel Evaluator, Price Importer,\nWatch Monitor (price check)" as WK
+  rectangle "Local Model Runtime\n[Deployment ollama, optional overlay]\nsmall open-weight models" as LM
   database "Database\n[PostgreSQL]\nprices, forecasts, watches, alerts,\npolicy, mode, jobs, traces" as DB
-  rectangle "Monitoring\n[Prometheus, Grafana, OpenTelemetry]" as MON
+  rectangle "Monitoring\n[Prometheus, Grafana]" as MON
 }
 
 rectangle "Price Data Provider" as SRC #FFFFFF
@@ -40,29 +37,26 @@ rectangle "Energy Signal Provider" as ESP #FFFFFF
 rectangle "LLM Provider" as LLM #FFFFFF
 rectangle "Kubernetes API" as K8S #FFFFFF
 
-Shopper --> FE : HTTPS
-Operator --> FE : HTTPS
-FE --> BE : REST (IShoppingAPI,\nIAssistantAPI, IPolicyAdmin)
+Shopper --> BE : HTTP
+Operator --> BE : HTTP
 BE --> DB : SQL
 BE --> LM : small model
 BE --> LLM : large model
-BE --> EB : subscribe mode.changed
-CTL --> DB : SQL
-CTL --> SRC : fetch batches
+CTL --> DB : SQL (mode, placement target)
 CTL --> ESP : read signals
-CTL --> EB : publish, subscribe
-CTL --> WK : create Jobs
+CTL --> K8S : taints
+CTL ..> WK : steers placement
+CTL ..> LM : steers placement
 WK --> DB : SQL
-PC --> EB : subscribe mode.changed
-PC --> K8S : taints
-PC ..> WK : steers placement
-PC ..> LM : steers placement
-BE ..> MON : metrics, traces
+WK --> SRC : fetch batches (optional)
+BE ..> MON : metrics
 CTL ..> MON
 WK ..> MON
 
 legend bottom
-  C4 container view of the logical components. The mapping of components to containers is in docs/architecture.md;
+  C4 container view as deployed. The processes do not call each other: they share state through the database and pull the mode from it;
+  the in-process event bus does not cross processes and Kafka is not deployed (ADR-012). There are no CronJobs or Jobs (ADR-005).
+  The Energy Signal Provider is simulated in the demonstration. The mapping of components to containers is in docs/architecture.md;
   Kubernetes resource types, node pools and replicas are in deployment-kubernetes.puml.
 endlegend
 @enduml
