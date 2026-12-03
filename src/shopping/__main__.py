@@ -28,7 +28,8 @@ from wsgiref.simple_server import WSGIRequestHandler, WSGIServer, make_server
 
 from .api import make_wsgi
 from .policy import Policy
-from .seed import synthetic_csv
+from .seed import demo_csv
+from .specs import seed_events, seed_specs
 from .service import Application
 
 ROLES = ("api", "worker", "controller", "all")
@@ -57,9 +58,13 @@ def build(demo: bool, seed: bool = False) -> Application:
     if demo or seed:
         with app.lock:
             have = app.db.execute("SELECT COUNT(*) FROM observations").fetchone()[0]
+        now = datetime.now(timezone.utc)
         if have == 0:                                      # idempotent: a second start finds the data
-            report = app.imports.run(synthetic_csv(datetime.now(timezone.utc)), "csv", "synthetic-demo")
+            report = app.imports.run(demo_csv(now), "csv", "synthetic-demo")
             print("demo data:", {k: v for k, v in report.items() if k != "problems"}, flush=True)
+        with app.lock:                                     # synthetic specifications and simulated events (idempotent)
+            seed_specs(app.db, now)
+            seed_events(app.db, now)
         app.step()
     return app
 

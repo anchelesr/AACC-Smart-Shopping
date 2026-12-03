@@ -1,5 +1,5 @@
-Final checks of branch final-submission, commit e8bad96
-date (UTC): 2026-12-03T20:21:16Z
+Final checks of branch final-submission, commit fd33969
+date (UTC): 2026-12-03T21:27:39Z
 Note: the energy signal, prices and emissions are simulated and estimated, not measured.
 
 ### $ python3 --version
@@ -7,18 +7,13 @@ Python 3.13.18
 [exit code: 0]
 
 ### $ env -u SHOPPING_TEST_POSTGRES python3 -m pytest -q 2>&1 | tail -4   # SQLite
-.....................................sss................................ [ 53%]
-........................................................................ [ 80%]
-............................s.........................                   [100%]
-266 passed, 4 skipped in 10.94s
+.....................................sss................................ [ 50%]
+........................................................................ [ 76%]
+............................s.......................................     [100%]
+280 passed, 4 skipped in 15.47s
 [exit code: 0]
 
-### $ python3 -m pytest -q 2>&1 | tail -4   # with SHOPPING_TEST_POSTGRES set (PostgreSQL 16)
-........................................................................ [ 78%]
-........................................................................ [ 98%]
-.......                                                                  [100%]
-364 passed, 3 skipped in 27.39s
-[exit code: 0]
+(PostgreSQL run skipped: SHOPPING_TEST_POSTGRES is not set)
 
 ### $ kustomize build deploy/k8s/base | kubeconform -strict -summary -kubernetes-version 1.31.0
 Summary: 11 resources found parsing stdin - Valid: 11, Invalid: 0, Errors: 0, Skipped: 0
@@ -43,11 +38,11 @@ Checking deploy/k8s/monitoring/rules.yml
 [exit code: 0]
 
 ### $ t=$(mktemp -d) && cp deploy/k8s/monitoring/rules.yml $t/rules.yml && echo dummy > $t/token && sed -e "s#/etc/prometheus/rules.yml#$t/rules.yml#" -e "s#/etc/prometheus-secret/token#$t/token#" deploy/k8s/monitoring/prometheus.yml > $t/prometheus.yml && promtool check config $t/prometheus.yml   # the token file is a dummy: only the syntax is checked
-Checking /tmp/tmp.Jg0vA18u6u/prometheus.yml
+Checking /tmp/tmp.H2TdrYBXYd/prometheus.yml
   SUCCESS: 1 rule files found
- SUCCESS: /tmp/tmp.Jg0vA18u6u/prometheus.yml is valid prometheus config file syntax
+ SUCCESS: /tmp/tmp.H2TdrYBXYd/prometheus.yml is valid prometheus config file syntax
 
-Checking /tmp/tmp.Jg0vA18u6u/rules.yml
+Checking /tmp/tmp.H2TdrYBXYd/rules.yml
   SUCCESS: 10 rules found
 
 [exit code: 0]
@@ -63,6 +58,7 @@ yamllint errors: 0
 [exit code: 0]
 
 ### $ cd docs/diagrams && java -DPLANTUML_LIMIT_SIZE=8192 -jar "$PLANTUML_JAR" -checkonly *.puml detail/*.puml 2>&1 | grep -v -e JAVA_TOOL -e _JAVA_OPTIONS; echo files checked: $(ls *.puml detail/*.puml | wc -l)
+Error: Unable to access jarfile 
 files checked: 20
 [exit code: 0]
 

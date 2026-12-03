@@ -88,6 +88,14 @@ def make_wsgi(app: Application) -> Callable:
         brands = tuple(b for b in r.query.get("brands", "").split(",") if b)
         return app.service.insights(r.params["id"], _num(r.query.get("budget"), "budget"), brands)
 
+    @route("GET", "/products/{id}/history")
+    def history(r):
+        return app.service.history(r.params["id"], r.query.get("range", "30d"))
+
+    @route("GET", "/price-events")
+    def price_events(r):
+        return app.service.price_events()
+
     @route("POST", "/assistant/ask")
     def ask(r):
         b = r.json()
@@ -211,6 +219,10 @@ def make_wsgi(app: Application) -> Callable:
         if kind not in ("daily", "backfill"):
             raise HttpError(400, "kind must be daily or backfill")
         return app.imports.run(r.raw(MAX_IMPORT_BODY).decode("utf-8", "replace"), fmt, r.query.get("source", "upload")[:64], kind)
+
+    @route("POST", "/ops/price-events", ops=True)
+    def simulate_price_event(r):
+        return app.simulate_price_event(r.json())
 
     @route("GET", "/ops/market", ops=True)
     def market(r):

@@ -64,6 +64,12 @@ CREATE TABLE IF NOT EXISTS market_scan_runs (id INTEGER PRIMARY KEY AUTOINCREMEN
 CREATE TABLE IF NOT EXISTS market_signals (id INTEGER PRIMARY KEY AUTOINCREMENT, computed_at TEXT NOT NULL, topic TEXT NOT NULL, label TEXT, categories TEXT,
                                            mentions INTEGER NOT NULL, sources INTEGER NOT NULL, window_days INTEGER NOT NULL, active INTEGER NOT NULL, samples TEXT);
 CREATE TABLE IF NOT EXISTS market_events (id INTEGER PRIMARY KEY AUTOINCREMENT, topic TEXT NOT NULL, category TEXT, note TEXT, valid_until TEXT NOT NULL, set_by TEXT, set_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS product_specs (laptop_id TEXT PRIMARY KEY, ram_gb INTEGER, ssd_gb INTEGER, cpu TEXT, gpu TEXT, screen_in REAL, weight_kg REAL,
+    battery_wh INTEGER, rating REAL, reviews INTEGER, launch_date TEXT, synthetic INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE IF NOT EXISTS price_events (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL, title_en TEXT NOT NULL, title_sk TEXT NOT NULL, starts_on TEXT NOT NULL,
+    ramp_days INTEGER NOT NULL DEFAULT 0, hold_days INTEGER NOT NULL DEFAULT 0, decay_days INTEGER NOT NULL DEFAULT 0, residual REAL NOT NULL DEFAULT 0,
+    driver TEXT NOT NULL DEFAULT 'flat', effect_pct REAL NOT NULL DEFAULT 0, effect_per_unit REAL NOT NULL DEFAULT 0, min_ram_gb INTEGER NOT NULL DEFAULT 0,
+    source TEXT NOT NULL DEFAULT 'seed', simulated INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS process_heartbeats (pod TEXT PRIMARY KEY, role TEXT NOT NULL, node TEXT, seen_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS cluster_nodes (node TEXT PRIMARY KEY, pool TEXT, ready INTEGER NOT NULL, blocked INTEGER NOT NULL, seen_at TEXT NOT NULL);
 """

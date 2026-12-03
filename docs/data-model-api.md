@@ -72,6 +72,9 @@ The proposed HTTP API uses JSON, schema validation and an OpenAPI 3.1-compatible
 | GET | `/products/{id}/insights` | `present`, `past`, `future`, `recommendation` with source, timestamp and freshness (FR-02, FR-03, FR-04, FR-07). |
 | GET | `/products/compare?ids=1,2,3` | Up to three laptops side by side (FR-05). |
 | POST | `/assistant/ask` | Body: `productId`, `question`, `sessionId`, optional `budget`, `brands`, `lang` (`sk` or `en`; otherwise detected from the question). Returns the explanation, route label and disclosure (FR-08), the `route` (TEMPLATE, SMALL, LARGE, CACHE or REFUSED), the `model` that answered (null for TEMPLATE and REFUSED), the energy `mode` and the `lang` used. The web UI shows route, model and mode next to every answer. |
+| GET | `/products/{id}/history?range=7d\|30d\|6m\|1y\|all` | Daily lowest offer for a week, month, half a year, a year or since the model's launch, with summary statistics and the simulated price events in the period. Implemented extension, synthetic data. |
+| GET | `/price-events` | Simulated market events (data-centre build-out, sales, ...) that shape the synthetic price history. Implemented extension. |
+| POST | `/ops/price-events` | Operator what-if: apply a SIMULATED event (`datacenter-buildout`, `ssd-surge`, `sale`, `supply-recovery`, optional `strength`) by importing one new synthetic price per laptop and shop. Implemented extension. |
 | GET | `/products/{id}/insights?budget=...&brands=...` | The same response with optional constraints: `within_budget`, `alternatives` (up to three) and the adjusted action (FR-22). |
 | PUT, DELETE | `/watches/{productId}` | Create or change a watch (body: `targetPrice`, optional `enabled`) or delete it (FR-06). |
 | GET | `/watches` | The watches of this device. |
@@ -117,3 +120,8 @@ The first review used a single `GET /health`; we split it into `live` and `ready
 ```
 
 If the forecast worker fails, `future.status` is `STALE` or `MISSING` and the recommendation uses the rules that need no forecast, with a caveat. Prices remain visible while the database responds. Without a separate verified read cache, a full database outage cannot satisfy a stronger availability claim.
+
+
+### Synthetic specifications and simulated events (implemented extension)
+
+`product_specs(laptop_id, ram_gb, ssd_gb, cpu, gpu, screen_in, weight_kg, battery_wh, rating, reviews, launch_date, synthetic)` holds invented specifications of the six demonstration laptops; the catalogue, `insights` and `compare` responses carry them as `specs`. `price_events(code, title_en, title_sk, starts_on, ramp_days, hold_days, decay_days, residual, driver, effect_pct, effect_per_unit, min_ram_gb, source, simulated, created_at)` describes scenarios: the effect on a laptop is `effect_pct + effect_per_unit * units`, where units is its RAM in GB (driver `ram`), its SSD in units of 100 GB (`ssd`) or 0 (`flat`). The seeded data-centre build-out uses 0.3 % per GB of RAM, so a 64 GB laptop rises by 19.2 % and an 8 GB laptop by 2.4 %. `python -m shopping --demo` seeds about a year of history (`seed.demo_csv`) shaped by these events; the tests keep the 35-day `synthetic_csv`. None of this data is observed from shops or news; the UI and the API label it synthetic and simulated.

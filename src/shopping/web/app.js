@@ -80,6 +80,15 @@ const L = {
   n_red: ["AI explanations are simplified to save energy.", "AI vysvetlenia sú zjednodušené kvôli úspore energie."],
   c_nofc: ["no fresh forecast", "žiadna aktuálna predpoveď"], c_brand: ["not one of your preferred brands", "nie je medzi vašimi preferovanými značkami"],
   loading: ["Loading…", "Načítavam…"], error: ["Something went wrong: {0}", "Niečo sa pokazilo: {0}"],
+  specsTitle: ["Specifications", "Parametre"], specsNote: ["Synthetic specification data for demonstration, not real products.", "Syntetické parametre na ukážku, nie skutočné produkty."],
+  specRam: ["RAM", "RAM"], specSsd: ["SSD storage", "SSD úložisko"], specCpu: ["Processor", "Procesor"], specGpu: ["Graphics", "Grafika"], specScreen: ["Screen", "Displej"],
+  specWeight: ["Weight", "Hmotnosť"], specBattery: ["Battery", "Batéria"], specRating: ["Rating", "Hodnotenie"], specLaunch: ["On sale since", "V predaji od"],
+  specReviews: ["{0} reviews", "{0} hodnotení"], perGb: ["Price per GB of RAM", "Cena za 1 GB RAM"], cmpBest: ["best", "najlepšie"], cmpBestHelp: ["Best value in this row", "Najlepšia hodnota v tomto riadku"],
+  histTitle: ["Price history", "Vývoj ceny"], r7d: ["Week", "Týždeň"], r30d: ["Month", "Mesiac"], r6m: ["6 months", "Pol roka"], r1y: ["Year", "Rok"], rall: ["Since launch", "Od začiatku predaja"],
+  rangeLabel: ["Time range", "Časové obdobie"], histAlt2: ["Daily lowest price for the selected period with simulated events marked", "Najnižšia denná cena za zvolené obdobie s vyznačenými simulovanými udalosťami"],
+  histStats: ["{0} to {1}: from {2} to {3} ({4} %), lowest {5}, highest {6}.", "{0} až {1}: z {2} na {3} ({4} %), najnižšia {5}, najvyššia {6}."], histNone: ["No price history for this period.", "Pre toto obdobie nie je história cien."],
+  eventsTitle: ["Simulated market events in this period", "Simulované trhové udalosti v tomto období"], eventsNote: ["Events are simulated scenarios that move the synthetic prices; they are not real news.", "Udalosti sú simulované scenáre, ktoré posúvajú syntetické ceny; nejde o skutočné správy."],
+  simulated: ["SIMULATED", "SIMULOVANÉ"], evEffect: ["effect on this laptop {0} %", "vplyv na tento notebook {0} %"], evOngoing: ["started before this period", "začala pred týmto obdobím"],
   opSignIn: ["Operator console", "Operátorská konzola"], opToken: ["Operator token", "Operátorský token"], opGo: ["Sign in", "Prihlásiť"],
 };
 const REASONS = {
@@ -105,7 +114,7 @@ const when = (iso) => { const d = parseTime(iso); return isNaN(d) ? String(iso) 
 // ------------------------------------------------------------------ state and api
 const device = (() => { let d = store.get("device"); if (!d) { d = (crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(/x/g, () => Math.floor(Math.random() * 16).toString(16))); store.set("device", d); } return d; })();
 const session = "s-" + Math.random().toString(16).slice(2, 10);
-const state = { picked: [], status: null, unread: 0, estimate: null, budget: "", brands: "", chat: {}, filters: { q: "", brand: "", max: "", sort: "price" }, allBrands: null, opsToken: "" };
+const state = { range: "30d", picked: [], status: null, unread: 0, estimate: null, budget: "", brands: "", chat: {}, filters: { q: "", brand: "", max: "", sort: "price" }, allBrands: null, opsToken: "" };
 
 async function api(method, path, body, ops) {
   const headers = { "X-Device-Id": device };
@@ -152,7 +161,7 @@ async function refreshStatus() { try { state.status = await api("GET", "/status"
 async function refreshAlerts() { try { state.unread = (await api("GET", "/alerts?unread=1")).length; } catch (e) { /* optional */ } renderShell(); }
 
 // ------------------------------------------------------------------ charts (inline SVG)
-function lineChart({ points, ref, refLabel, alt, labels, width = 640, height = 220 }) {
+function lineChart({ points, ref, refLabel, alt, labels, width = 640, height = 220, marks = [] }) {
   const W = Math.max(300, Math.min(width, Math.round(main.clientWidth - 34))), H = height, L0 = 46, R = 12, T = 16, B = 30;
   const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart", role: "img", "aria-label": alt });
   svg.append(s("title", {}, alt));
@@ -165,6 +174,7 @@ function lineChart({ points, ref, refLabel, alt, labels, width = 640, height = 2
   }
   svg.append(s("line", { x1: L0, x2: L0, y1: T, y2: H - B, class: "axis" }), s("line", { x1: L0, x2: W - R, y1: H - B, y2: H - B, class: "axis" }));
   if (ref !== undefined && ref !== null) svg.append(s("line", { x1: L0, x2: W - R, y1: Y(ref), y2: Y(ref), class: "ref" }), s("text", { x: W - R, y: Y(ref) - 5, "text-anchor": "end", class: "refl" }, refLabel));
+  marks.forEach((m) => { svg.append(s("line", { x1: X(m.i), x2: X(m.i), y1: T, y2: H - B, class: "evt" }), s("text", { x: X(m.i) + 3, y: T + 9, class: "evtl" }, m.n)); });
   svg.append(s("polyline", { points: points.map((p, i) => `${X(i).toFixed(1)},${Y(p.y).toFixed(1)}`).join(" "), class: "line" }));
   points.forEach((p, i) => { if (points.length <= 10 || i === points.length - 1) svg.append(s("circle", { cx: X(i), cy: Y(p.y), r: 3.5, class: "dot" }, s("title", {}, `${labels[i]}: ${eur(p.y)}`))); });
   const last = points[points.length - 1];
@@ -173,10 +183,14 @@ function lineChart({ points, ref, refLabel, alt, labels, width = 640, height = 2
   labels.forEach((lab, i) => { if (i % step === 0 || i === labels.length - 1) svg.append(s("text", { x: X(i), y: H - 10, "text-anchor": i === 0 ? "start" : (i === labels.length - 1 ? "end" : "middle") }, lab)); });
   return svg;
 }
+const monthYear = (d) => new Date(d + "T00:00:00").toLocaleDateString(lang === "sk" ? "sk-SK" : "en-GB", { month: "short", year: "2-digit" });
 const shortDate = (d) => new Date(d + "T00:00:00").toLocaleDateString(lang === "sk" ? "sk-SK" : "en-GB", { day: "numeric", month: "numeric" });
 
 // ------------------------------------------------------------------ catalogue
 const name = (p) => `${p.brand} ${p.model}`;
+const num = (x) => String(x).replace(".", lang === "sk" ? "," : ".");
+const gb = (x) => (x >= 1024 && x % 1024 === 0 ? x / 1024 + " TB" : x + " GB");
+const specLine = (sp) => `${gb(sp.ram_gb)} RAM · ${gb(sp.ssd_gb)} SSD · ${num(sp.screen_in)}" · ★ ${num(sp.rating)}`;
 function togglePick(id, on) {
   const i = state.picked.indexOf(id);
   if (on && i < 0 && state.picked.length < 3) state.picked.push(id);
@@ -203,6 +217,7 @@ async function viewCatalog() {
     const b = it.best_offer, full = state.picked.length >= 3 && !state.picked.includes(it.id);
     return h("article", { class: "card" + (b ? " best" : ""), "aria-label": name(it) },
       h("h2", {}, h("a", { href: "#/laptop/" + encodeURIComponent(it.id) }, name(it))),
+      it.specs ? h("div", { class: "muted specline" }, specLine(it.specs)) : "",
       b ? [h("div", { class: "muted" }, t("bestOffer")), h("div", { class: "price" }, eur(b.price)), h("div", {}, t("atShop", b.retailer), " · ", it.retailers === 1 ? t("shopsOne") : t("shops", it.retailers)),
         h("div", { class: "muted" }, t("priceAge", ago(b.observed_at)))] : h("div", { class: "muted" }, t("noOffer")),
       h("div", { class: "row" }, h("a", { href: "#/laptop/" + encodeURIComponent(it.id), class: "primary", role: "button", style: null }, t("details")),
@@ -230,12 +245,21 @@ async function viewCompare() {
   const ids = state.picked.slice();
   const [rows, details] = await Promise.all([api("GET", "/products/compare?ids=" + ids.map(encodeURIComponent).join(",")), Promise.all(ids.map((i) => api("GET", `/products/${encodeURIComponent(i)}/insights`)))]);
   const prices = rows.map((r) => (r.best_offer ? r.best_offer.price : Infinity)), lowest = Math.min(...prices);
+  const perGb = rows.map((r) => (r.best_offer && r.specs ? r.best_offer.price / r.specs.ram_gb : null));
+  // [label, value of a specification, direction (+1 higher is better, -1 lower is better, 0 no ranking), display]
+  const SPEC_ROWS = [["specRam", (x) => x.ram_gb, 1, (x) => gb(x.ram_gb)], ["specSsd", (x) => x.ssd_gb, 1, (x) => gb(x.ssd_gb)], ["specCpu", null, 0, (x) => x.cpu], ["specGpu", null, 0, (x) => x.gpu],
+    ["specScreen", (x) => x.screen_in, 0, (x) => num(x.screen_in) + '"'], ["specWeight", (x) => x.weight_kg, -1, (x) => num(x.weight_kg.toFixed(2)) + " kg"], ["specBattery", (x) => x.battery_wh, 1, (x) => x.battery_wh + " Wh"],
+    ["specRating", (x) => x.rating, 1, (x) => `★ ${num(x.rating)} / 5 (${t("specReviews", x.reviews)})`]];
+  const winners = (vals, dir) => { const ok = vals.filter((v) => v !== null && v !== undefined); if (!dir || ok.length < 2 || new Set(ok).size < 2) return []; const best = dir > 0 ? Math.max(...ok) : Math.min(...ok); return vals.map((v) => v === best); };
   const cols = rows.map((r, i) => {
     const d = details[i], b = r.best_offer, fc = d.future;
-    const dd = (k, v) => [h("dt", {}, k), h("dd", {}, v)];
+    const dd = (k, v, best) => [h("dt", {}, k), h("dd", { class: best ? "bestval" : null }, v, best ? h("span", { class: "tag", title: t("cmpBestHelp") }, " ✓ " + t("cmpBest")) : "")];
+    const specRows = r.specs ? SPEC_ROWS.map(([k, get, dir, show]) => dd(t(k), show(r.specs), get ? (winners(rows.map((x) => (x.specs ? get(x.specs) : null)), dir) || [])[i] === true : false)) : [];
+    if (r.specs) specRows.push(dd(t("perGb"), perGb[i] === null ? "–" : eur(perGb[i]), (winners(perGb, -1) || [])[i] === true));
     return h("section", { class: "col", "aria-label": name(r.product) },
       h("h3", { class: "tight" }, h("a", { href: "#/laptop/" + encodeURIComponent(r.product.id) }, name(r.product))),
       b && b.price === lowest ? h("span", { class: "badge BUY_NOW" }, t("cmpLowest")) : "",
+      r.specs ? h("dl", { class: "specs" }, specRows) : "",
       h("dl", {}, dd(t("bestOffer"), b ? eur(b.price) : "–"), dd(t("cmpShop"), b ? b.retailer : "–"), dd(t("cmpShops"), r.retailers), dd(t("cmpRef"), eur(r.reference_30d)),
         dd(t("cmpDelta"), r.discount_delta_pct === null ? "–" : pct(r.discount_delta_pct) + " %"),
         dd(t("cmpFc"), fc.status === "MISSING" || fc.change === null || fc.change === undefined ? t("fcStatusMISSING") : pct(fc.change * 100) + " %"),
@@ -253,6 +277,24 @@ async function viewDetail(id) {
   const box = h("div"), chat = h("div", { class: "chat", "aria-live": "polite" }), ask = h("input", { type: "text", id: "d-ask", maxlength: "400" });
   const field = (label, el) => h("label", { class: "field" }, h("span", {}, label), el);
   const history = (state.chat[id] = state.chat[id] || []);
+  const histBox = h("div", { class: "card" });
+  let lastPast = null;
+  const RANGES = ["7d", "30d", "6m", "1y", "all"];
+  async function loadHistory() {
+    const h2 = await api("GET", `/products/${encodeURIComponent(id)}/history?range=${state.range}`);
+    const pts = h2.points, long = state.range === "6m" || state.range === "1y" || state.range === "all";
+    const lab = (d) => (long ? monthYear(d) : shortDate(d));
+    const marks = h2.events.map((e, n) => ({ e, n: n + 1, i: pts.findIndex((p) => p.date >= e.starts_on) })).filter((m) => m.i > 0 || (m.i === 0 && m.e.starts_on >= pts[0].date));
+    const showRef = lastPast && lastPast.reference_30d !== null && (state.range === "7d" || state.range === "30d");
+    histBox.replaceChildren(h("h3", {}, t("histTitle")),
+      h("div", { class: "row tight", role: "group", "aria-label": t("rangeLabel") }, RANGES.map((r) => h("button", { type: "button", "data-range": r, "aria-pressed": String(r === state.range), class: r === state.range ? "primary" : null,
+        onclick: guard(async () => { state.range = r; await loadHistory(); }) }, t("r" + r)))),
+      pts.length >= 2 ? lineChart({ points: pts.map((x) => ({ y: x.price })), labels: pts.map((x) => lab(x.date)), ref: showRef ? lastPast.reference_30d : undefined, refLabel: showRef ? t("reference", eur(lastPast.reference_30d)) : "", alt: t("histAlt2"), marks }) : h("p", { class: "muted" }, t("histNone")),
+      h2.stats ? h("div", { class: "muted", id: "hist-stats" }, t("histStats", when(h2.from + "T00:00:00Z").split(",")[0], when(h2.to + "T00:00:00Z").split(",")[0], eur(h2.stats.first), eur(h2.stats.last), pct(h2.stats.change_pct), eur(h2.stats.min), eur(h2.stats.max))) : "",
+      lastPast && showRef ? h("div", { class: "muted" }, t("refText", eur(lastPast.reference_30d), lastPast.observation_days), " ", lastPast.discount_delta_pct === null ? t("noDelta") : t("vsRef", Math.abs(lastPast.discount_delta_pct).toFixed(1).replace(".", lang === "sk" ? "," : "."), lastPast.discount_delta_pct < 0 ? t("below") : t("above"))) : "",
+      h2.events.length ? h("div", { id: "hist-events" }, h("h4", {}, t("eventsTitle")), h("ul", { class: "plain" }, h2.events.map((e, n) => h("li", {}, `${n + 1}. ${lang === "sk" ? e.title_sk : e.title_en} · ${e.starts_on} · ${t("evEffect", pct(e.effect_pct))} · `, h("span", { class: "badge MISSING" }, t("simulated")), e.starts_on < (pts[0] || {}).date ? " · " + t("evOngoing") : ""))),
+        h("div", { class: "muted" }, t("eventsNote"))) : "");
+  }
   const sendBtn = h("button", { type: "button", class: "primary" }, t("ask")), explainBtn = h("button", { type: "button", class: "primary" }, t("explain"));
 
   function renderChat() {
@@ -288,10 +330,14 @@ async function viewDetail(id) {
       const v = Number(target.value); if (!(v > 0)) { notify(t("badTarget"), true); return; }
       await api("PUT", `/watches/${encodeURIComponent(id)}`, { targetPrice: v }); notify(t("watchSaved")); await load(); refreshAlerts();
     });
-    const delta = past.discount_delta_pct;
+    lastPast = past;
     box.replaceChildren(
       h("div", { class: "card best" }, h("h2", {}, name(d.product)),
         best ? [h("div", { class: "muted" }, t("bestOffer")), h("div", { class: "price" }, eur(best.price)), h("div", {}, t("atShop", best.retailer), " · ", h("span", { class: "badge " + best.freshness }, best.freshness), " ", h("span", { class: "muted" }, t("priceAge", ago(best.observed_at))))] : h("div", {}, t("noOffer"))),
+      d.specs ? h("div", { class: "card" }, h("h3", {}, t("specsTitle")), h("dl", { class: "specs wide", id: "specs" }, [
+        [t("specRam"), gb(d.specs.ram_gb)], [t("specSsd"), gb(d.specs.ssd_gb)], [t("specCpu"), d.specs.cpu], [t("specGpu"), d.specs.gpu], [t("specScreen"), num(d.specs.screen_in) + '"'],
+        [t("specWeight"), num(d.specs.weight_kg.toFixed(2)) + " kg"], [t("specBattery"), d.specs.battery_wh + " Wh"], [t("specRating"), `★ ${num(d.specs.rating)} / 5 (${t("specReviews", d.specs.reviews)})`], [t("specLaunch"), d.specs.launch_date]]
+        .map(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])), h("div", { class: "muted" }, t("specsNote"))) : "",
       h("div", { class: "card" }, h("h3", {}, t("offers")), h("div", { class: "scroll" }, h("table", {}, h("thead", {}, h("tr", {}, [t("shop"), t("price"), t("observed")].map((x) => h("th", { scope: "col" }, x)))),
         h("tbody", {}, d.present.offers.map((o, i) => h("tr", { class: i === 0 ? "best-row" : "" }, h("td", {}, o.retailer), h("td", { class: "num" }, eur(o.price)), h("td", {}, when(o.observed_at), " (", ago(o.observed_at), ")"))))))),
       h("div", { class: "card" }, h("h3", {}, t("recommendation")),
@@ -300,9 +346,7 @@ async function viewDetail(id) {
         r.caveats.length ? [h("strong", {}, t("caveats")), h("ul", { class: "plain" }, r.caveats.map((x) => h("li", {}, tr(x))))] : "",
         r.within_budget === false ? h("p", {}, t("overBudget")) : (r.within_budget === true ? h("p", { class: "muted" }, t("withinBudget")) : ""),
         r.within_budget === false ? [h("h3", {}, t("alternatives")), (r.alternatives || []).length ? h("ul", { class: "plain" }, r.alternatives.map((a) => h("li", {}, h("a", { href: "#/laptop/" + encodeURIComponent(a.laptop_id) }, `${a.brand} ${a.model}`), `: ${eur(a.price)} `, t("atShop", a.retailer)))) : h("p", { class: "muted" }, t("noAlt"))] : ""),
-      h("div", { class: "card" }, h("h3", {}, t("history")),
-        past.history.length >= 2 ? lineChart({ points: past.history.map((x) => ({ y: x.price })), labels: past.history.map((x) => shortDate(x.date)), ref: past.reference_30d, refLabel: t("reference", eur(past.reference_30d)), alt: t("histAlt") }) : "",
-        h("div", { class: "muted" }, t("refText", eur(past.reference_30d), past.observation_days), " ", delta === null ? t("noDelta") : t("vsRef", Math.abs(delta).toFixed(1).replace(".", lang === "sk" ? "," : "."), delta < 0 ? t("below") : t("above")))),
+      histBox,
       h("div", { class: "card" }, h("h3", {}, t("forecast")),
         f.status === "MISSING" ? h("p", { class: "muted" }, t("fcNone")) : [
           lineChart({ points: [{ y: best ? best.price : f.prices[0] }].concat(f.prices.map((y) => ({ y }))), labels: [t("fcNow")].concat(f.prices.map((_, i) => t("fcDay", i + 1))), ref: null, alt: t("fcAlt"), height: 200 }),
@@ -319,6 +363,7 @@ async function viewDetail(id) {
           mine ? h("button", { type: "button", onclick: guard(async () => { await api("DELETE", `/watches/${encodeURIComponent(id)}`); notify(t("watchRemoved")); await load(); refreshAlerts(); }) }, t("remove")) : "")));
   }
   [budget, brands].forEach((e) => e.addEventListener("change", guard(async () => { await load(); })));
+  const origLoad = load; load = async () => { await origLoad(); await loadHistory(); };
   main.replaceChildren(h("a", { href: "#/" }, t("back")),
     h("div", { class: "row end" }, field(t("yourBudget"), budget), field(t("prefBrands"), brands)), box,
     h("div", { class: "card" }, h("h3", {}, t("explainTitle")), h("div", { class: "row" }, explainBtn), chat,

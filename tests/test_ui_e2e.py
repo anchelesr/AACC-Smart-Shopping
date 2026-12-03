@@ -106,6 +106,16 @@ def test_shopper_scenario_in_green_and_red(server):
     assert page.locator("svg.chart").count() == 2 and page.locator("svg.chart .ref").count() == 1
     text = page.inner_text("main")
     assert "BUY NOW" in text and "baseline" in text and "30-day reference" in text
+    assert "Specifications" in text and "16 GB" in page.inner_text("#specs") and "512 GB" in page.inner_text("#specs") and "Wh" in page.inner_text("#specs")
+    # price history ranges: week, month, half a year, year, since launch; simulated events are marked on the chart and listed
+    expect(page.locator("button[data-range='30d']")).to_have_attribute("aria-pressed", "true")
+    page.click("button[data-range='7d']"); expect(page.locator("button[data-range='7d']")).to_have_attribute("aria-pressed", "true")
+    page.click("button[data-range='all']"); expect(page.locator("button[data-range='all']")).to_have_attribute("aria-pressed", "true")
+    assert page.locator("svg.chart .evt").count() >= 1 and "SIMULATED" in page.inner_text("#hist-events") and "Data-centre build-out" in page.inner_text("#hist-events")
+    assert page.locator("svg.chart .ref").count() == 0                          # the 30-day reference line belongs to the week and month views only
+    page.click("button[data-range='6m']"); expect(page.locator("#hist-stats")).to_be_visible()
+    page.click("button[data-range='30d']"); expect(page.locator("button[data-range='30d']")).to_have_attribute("aria-pressed", "true")
+    assert page.locator("svg.chart .ref").count() == 1
     page.fill("#d-budget", "700"); page.press("#d-budget", "Tab")
     page.wait_for_selector("text=Alternatives within your budget")
     assert page.locator("text=Gamma Student 14").count() >= 1
@@ -136,6 +146,9 @@ def test_shopper_scenario_in_green_and_red(server):
     page.click("a:has-text('Compare side by side')")
     page.wait_for_selector(".compare .col")
     assert page.locator(".compare .col").count() == 3
+    cmp_text = page.inner_text(".compare")
+    assert "RAM" in cmp_text and "SSD storage" in cmp_text and "Rating" in cmp_text and "Battery" in cmp_text and "Price per GB of RAM" in cmp_text
+    assert page.locator(".compare dd.bestval").count() >= 3 and "best" in page.inner_text(".compare dd.bestval >> nth=0")     # best value per row is marked in words, not only by colour
 
     # 7. language switch and keyboard access
     page.click("#lang button[data-lang=sk]")
@@ -190,4 +203,7 @@ def test_ops_page_token_form_presets_and_estimates(server):
     expect(page.locator("main")).to_contain_text("ESTIMATE")
     page.click("#c-clear")
     expect(page.locator("#toast")).to_contain_text("Simulation cleared")
+    page.click("button[data-event=datacenter-buildout]")                       # simulated market event: RAM-driven price rise
+    expect(page.locator("#ev-result")).to_contain_text("SIMULATED event", timeout=10000)
+    assert "SIMULATED" in page.inner_text("#ev-list")
     assert errors == []

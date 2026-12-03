@@ -65,3 +65,10 @@ main:focus { outline:none; }
 .badge.big { font-size:1.4rem; padding:2px 16px; } td.num { text-align:right; font-variant-numeric:tabular-nums; }
 .preset { font-weight:700; border-width:2px; } .preset.GREEN { border-color:var(--buy); } .preset.AMBER { border-color:var(--wait); } .preset.RED { border-color:var(--red); }
 body.ops main, body.ops header, body.ops footer { max-width:1500px; }
+.specline { font-size:.86rem; margin:2px 0 6px; }
+.specs { margin:6px 0; } .specs dt { color:var(--muted); font-size:.82rem; margin-top:6px; } .specs dd { margin:0; font-weight:600; }
+.specs.wide { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:2px 16px; } .specs.wide dt { margin-top:4px; }
+.compare dd.bestval { color:var(--buy); } .tag { font-size:.75rem; font-weight:700; border:1px solid var(--buy); border-radius:999px; padding:0 6px; white-space:nowrap; }
+.chart .evt { stroke:var(--wait); stroke-width:1.5; stroke-dasharray:3 3; } .chart text.evtl { fill:var(--wait); font-weight:700; }
+.row.tight button[aria-pressed="true"] { font-weight:700; }
+.tag { margin-left:6px; }

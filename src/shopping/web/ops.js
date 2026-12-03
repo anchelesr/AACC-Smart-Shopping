@@ -3,7 +3,7 @@
 // Plain JS, no external requests. The operator token lives only in this page's memory: it is typed into a form, never put in a URL.
 const main = document.querySelector("#ops-main");
 const REFRESH_MS = 2500;
-let token = "", timer = null, busy = false, controls = null;
+let token = "", timer = null, busy = false, controls = null, events = null;
 
 function h(tag, attrs, ...kids) {
   const e = document.createElement(tag);
@@ -36,7 +36,7 @@ const table = (head, rows) => h("div", { class: "scroll" }, h("table", {}, h("th
 
 // ------------------------------------------------------------------ login
 function showLogin(message) {
-  clearInterval(timer); controls = null;
+  clearInterval(timer); controls = null; events = null;
   const input = h("input", { type: "password", id: "token", autocomplete: "off", required: true });
   const form = h("form", { class: "card", onsubmit: async (e) => {
     e.preventDefault(); token = input.value; input.value = "";
@@ -70,6 +70,27 @@ function buildControls(sim) {
       h("button", { type: "button", id: "c-step", onclick: async () => { try { await api("POST", "/ops/step"); refresh(); } catch (e) { notify(e.message, true); } } }, "Run control loop now")),
     h("div", { class: "muted", id: "sim-state" }));
   return { node };
+}
+
+// ------------------------------------------------------------------ simulated market events (what-if), built once
+const EVENT_PRESETS = [["datacenter-buildout", "Data-centre build-out (RAM prices up)"], ["ssd-surge", "SSD price surge"], ["sale", "Retailer sale (-8 %)"], ["supply-recovery", "Memory supply recovers"]];
+function buildEvents() {
+  const strength = h("input", { type: "number", id: "ev-strength", min: "0.1", max: "5", step: "0.1", value: "1" });
+  const out = h("div", { id: "ev-result", class: "muted", "aria-live": "polite" }), list = h("div", { id: "ev-list" });
+  const fire = (code, label) => h("button", { type: "button", class: "preset", "data-event": code, onclick: async () => {
+    try {
+      const res = await api("POST", "/ops/price-events", { code, strength: Number(strength.value) || 1 });
+      const lo = Math.min(...res.changes.map((c) => c.effect_pct)), hi = Math.max(...res.changes.map((c) => c.effect_pct));
+      out.textContent = `SIMULATED event "${res.title_en}": ${res.changes.length} new prices imported (${res.imported.status}), effect ${lo === hi ? num(lo) : num(lo) + " to " + num(hi)} % by laptop.`;
+      notify("Simulated market event applied: see the laptop price history"); refresh();
+    } catch (e) { notify(e.message, true); } } }, label);
+  const node = card("Simulated market events (what-if)",
+    h("p", { class: "muted" }, "Applies a SIMULATED market event to the synthetic prices: one new price per laptop and shop is imported through the normal importer. Memory-driven events raise prices in proportion to the laptop's RAM (or SSD), so large-RAM laptops move most. Open a laptop to see the jump in its price history."),
+    h("div", { class: "row end" }, h("label", { class: "field" }, h("span", {}, "Strength (multiplier of the preset effect)"), strength)),
+    h("div", { class: "row" }, EVENT_PRESETS.map(([c, l]) => fire(c, l))), out, list);
+  return { node, update(events) {
+    list.replaceChildren(table(["Starts", "Event", "Driver", "Source"], events.slice().reverse().slice(0, 6).map((e) => h("tr", {}, h("td", {}, e.starts_on), h("td", {}, e.title_en), h("td", {}, e.driver), h("td", {}, e.source, " ", h("span", { class: "badge MISSING" }, "SIMULATED"))))));
+  } };
 }
 
 // ------------------------------------------------------------------ rendering of the live cards
@@ -124,9 +145,11 @@ function estimateCard(carbon) {
 async function refresh() {
   if (busy || !token) return; busy = true;
   try {
-    const [mode, sim, placement, rt, jobs, models, carbon] = await Promise.all(["mode", "simulation", "placement", "runtime", "jobs", "models", "carbon"].map((p) => api("GET", "/ops/" + p)));
+    const [mode, sim, placement, rt, jobs, models, carbon, evList] = await Promise.all(["mode", "simulation", "placement", "runtime", "jobs", "models", "carbon"].map((p) => api("GET", "/ops/" + p)).concat([api("GET", "/price-events")]));
     if (!controls) { controls = buildControls(sim); }
-    const live = h("div", { class: "ops-grid" }, modeCard(mode, sim), controls.node, placementCard(mode, rt, placement), schedulerCard(jobs, models), assistantCard(carbon), estimateCard(carbon));
+    if (!events) { events = buildEvents(); }
+    events.update(evList);
+    const live = h("div", { class: "ops-grid" }, modeCard(mode, sim), controls.node, events.node, placementCard(mode, rt, placement), schedulerCard(jobs, models), assistantCard(carbon), estimateCard(carbon));
     const active = document.activeElement;                       // keep the signal controls (and their focus and typed values) between refreshes
     main.replaceChildren(h("div", { class: "row" }, h("span", { class: "muted", id: "updated" }, `Updated ${new Date().toLocaleTimeString("en-GB")} · refreshes every ${REFRESH_MS / 1000} s`)), live);
     const state = controls.node.querySelector("#sim-state");

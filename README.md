@@ -125,7 +125,7 @@ scripts/record-demo.sh [--pause]      # build, kind, deploy, GREEN-RED-GREEN wit
 PYTHONPATH=src python scripts/carbon_experiment.py   # adaptive against immediate scheduling, writes docs/carbon-experiment.md
 ```
 
-`--demo` loads synthetic prices and uses the simulated energy feed, so the operating mode follows the time of day. Configuration (database, Kafka, local and large model, operator token) is described in [docs/implementation.md](docs/implementation.md).
+`--demo` loads about a year of synthetic prices and synthetic laptop specifications (RAM, SSD, CPU, rating, ...), shaped by simulated market events such as a data-centre build-out that raises prices in proportion to RAM; the detail page shows the history for a week, month, half a year, year or since launch, and the operator page can trigger a further simulated event. It uses the simulated energy feed, so the operating mode follows the time of day. Configuration (database, Kafka, local and large model, operator token) is described in [docs/implementation.md](docs/implementation.md).
 
 ## Použitie / Usage
 

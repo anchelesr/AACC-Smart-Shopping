@@ -28,6 +28,7 @@ from .llm.providers import LlmProvider, ModelByMode, OpenAICompatibleProvider, S
 from .placement import Cluster, FakeCluster, KubectlCluster, KubernetesApiCluster, Node, PlacementController
 from .policy import Policy, PolicyEngine, PolicyStore
 from .scheduler import Scheduler
+from .specs import DRIVERS, affected, load_events, load_specs, peak_effect
 from .watch import WatchService
 
 
@@ -56,7 +57,7 @@ class ShoppingService:
                 continue
             if best is None and (min_price is not None or max_price is not None):
                 continue
-            out.append({"id": lid, "brand": brand, "model": model, "best_offer": best, "retailers": len(offers)})
+            out.append({"id": lid, "brand": brand, "model": model, "best_offer": best, "retailers": len(offers), "specs": load_specs(self.db, lid)})
         keys = {"price": lambda p: (p["best_offer"] is None, p["best_offer"]["price"] if p["best_offer"] else 0, p["id"]),
                 "price_desc": lambda p: (p["best_offer"] is None, -(p["best_offer"]["price"] if p["best_offer"] else 0), p["id"]),
                 "name": lambda p: ((p["brand"] or ""), (p["model"] or ""), p["id"])}
@@ -82,7 +83,7 @@ class ShoppingService:
         if budget is not None or brands:
             rec["within_budget"] = adv.within_budget
             rec["alternatives"] = find_alternatives(self.db, constraints, laptop_id) if adv.needs_alternatives else []
-        return {"product": prod,
+        return {"product": prod, "specs": load_specs(self.db, laptop_id),
                 "present": {"best_offer": best, "offers": offers},
                 "past": {"reference_30d": ref, "reference_method": "median_of_daily_lowest_valid_offer", "observation_days": len(series),
                          "sufficient": ev.sufficient, "discount_delta_pct": None if ev.delta is None else round(ev.delta * 100, 2),
@@ -95,10 +96,58 @@ class ShoppingService:
         rows = []
         for lid in ids:
             ins = self.insights(lid)
-            rows.append({"product": ins["product"], "best_offer": ins["present"]["best_offer"], "retailers": len(ins["present"]["offers"]),
+            rows.append({"product": ins["product"], "specs": ins["specs"], "best_offer": ins["present"]["best_offer"], "retailers": len(ins["present"]["offers"]),
                          "reference_30d": ins["past"]["reference_30d"], "discount_delta_pct": ins["past"]["discount_delta_pct"],
                          "action": ins["recommendation"]["action"], "forecast_status": ins["future"]["status"]})
         return rows
+
+    HISTORY_RANGES = {"7d": 7, "30d": 30, "6m": 182, "1y": 365, "all": None}
+
+    def history(self, laptop_id: str, rng: str = "30d") -> dict:
+        """Daily lowest offer over a range (7 days, 30 days, 6 months, 1 year, or since the model's launch) with the simulated events in it."""
+        if rng not in self.HISTORY_RANGES:
+            raise ValueError("range must be one of " + ", ".join(self.HISTORY_RANGES))
+        self._product(laptop_id)
+        now = self.clock()
+        specs = load_specs(self.db, laptop_id)
+        days = self.HISTORY_RANGES[rng]
+        start = (now - timedelta(days=days)).date() if days else None
+        if start is None and specs and specs["launch_date"]:
+            start = datetime.fromisoformat(specs["launch_date"]).date()
+        lower = start.isoformat() if start else ""
+        last: dict = {}                                    # per day and shop the last observation of the day, then the lowest shop
+        for observed_at, retailer, price in self.db.execute("SELECT observed_at, retailer, price FROM observations WHERE laptop_id=? AND observed_at >= ? "
+                                                            "ORDER BY observed_at", (laptop_id, lower)):
+            last[(observed_at[:10], retailer)] = float(price)
+        daily: dict = {}
+        for (day, _), price in last.items():
+            daily[day] = min(price, daily.get(day, price))
+        points = [{"date": d, "price": round(daily[d], 2)} for d in sorted(daily)]
+        events = []
+        if points:
+            first, last = points[0]["date"], points[-1]["date"]
+            for ev in load_events(self.db):
+                end = (datetime.fromisoformat(ev["starts_on"]).date() + timedelta(days=ev["ramp_days"] + ev["hold_days"] + ev["decay_days"])).isoformat()
+                if ev["starts_on"] <= last and end >= first and affected(ev, specs):
+                    events.append(self._event_view(ev, specs))
+        stats = None
+        if points:
+            prices = [p["price"] for p in points]
+            stats = {"first": prices[0], "last": prices[-1], "min": min(prices), "max": max(prices),
+                     "change_pct": round((prices[-1] / prices[0] - 1) * 100, 2) if prices[0] else None, "days": len(points)}
+        return {"laptop_id": laptop_id, "range": rng, "from": points[0]["date"] if points else None, "to": points[-1]["date"] if points else None,
+                "launch_date": specs["launch_date"] if specs else None, "points": points, "stats": stats, "events": events,
+                "synthetic": True, "notice": "Prices and events in this demonstration are synthetic; the events are simulated scenarios."}
+
+    @staticmethod
+    def _event_view(ev: dict, specs: Optional[dict]) -> dict:
+        return {"id": ev["id"], "code": ev["code"], "title_en": ev["title_en"], "title_sk": ev["title_sk"], "starts_on": ev["starts_on"],
+                "ramp_days": ev["ramp_days"], "hold_days": ev["hold_days"], "decay_days": ev["decay_days"], "driver": ev["driver"],
+                "effect_pct": round(peak_effect(ev, specs) * 100, 2), "source": ev["source"], "simulated": True}
+
+    def price_events(self) -> list[dict]:
+        return [{**{k: ev[k] for k in ("id", "code", "title_en", "title_sk", "starts_on", "ramp_days", "hold_days", "decay_days", "residual", "driver",
+                                          "effect_pct", "effect_per_unit", "min_ram_gb", "source")}, "simulated": True} for ev in load_events(self.db)]
 
     def assistant_payload(self, laptop_id: str, budget: Optional[float] = None, brands: tuple = ()) -> dict:
         ins = self.insights(laptop_id, budget, brands)
@@ -185,6 +234,55 @@ class Application:
     def _default_large() -> Optional[LlmProvider]:
         url, key = os.environ.get("SHOPPING_LARGE_MODEL_URL"), os.environ.get("SHOPPING_LARGE_MODEL_KEY")
         return OpenAICompatibleProvider(url, os.environ.get("SHOPPING_LARGE_MODEL", "large"), "external", key) if url else None
+
+    PRESET_EVENTS = {
+        "datacenter-buildout": ("Data-centre build-out raises memory prices", "Výstavba dátových centier zdvíha ceny pamätí", "ram", 0.0, 0.003, 0),
+        "sale": ("Retailer sale", "Výpredaj u predajcov", "flat", -0.08, 0.0, 0),
+        "supply-recovery": ("Memory supply recovers", "Dodávky pamätí sa obnovujú", "ram", 0.0, -0.002, 0),
+        "ssd-surge": ("Flash memory (SSD) price surge", "Nárast cien flash pamätí (SSD)", "ssd", 0.0, 0.004, 0),
+    }
+
+    def simulate_price_event(self, body: dict, actor: str = "operator") -> dict:
+        """What-if: an operator-triggered SIMULATED market event. It imports one new (synthetic) price per laptop and shop that already
+        exists, moved by the event's effect, through the normal importer, so history, recommendation, forecast jobs and price watches react."""
+        code = str(body.get("code", "")).strip()
+        preset = self.PRESET_EVENTS.get(code)
+        if preset is None and not body.get("driver"):
+            raise ValueError("code must be one of " + ", ".join(self.PRESET_EVENTS) + " (or give driver, effect_pct and effect_per_unit)")
+        title_en, title_sk, driver, pct, per, min_ram = preset or (str(body.get("title") or code)[:120] or "Custom event", str(body.get("title") or code)[:120], "flat", 0.0, 0.0, 0)
+        strength = float(body.get("strength", 1.0)) if body.get("strength") is not None else 1.0
+        if not 0 < strength <= 5:
+            raise ValueError("strength must be above 0 and at most 5")
+        if body.get("driver"):
+            driver = str(body["driver"])
+            pct, per = float(body.get("effect_pct", 0.0)) / 100.0, float(body.get("effect_per_unit", 0.0)) / 100.0
+            min_ram = int(body.get("min_ram_gb", 0))
+        if driver not in DRIVERS:
+            raise ValueError("driver must be one of " + ", ".join(DRIVERS))
+        pct, per = pct * strength, per * strength
+        now = self.clock()
+        ev = {"driver": driver, "effect_pct": pct, "effect_per_unit": per, "min_ram_gb": min_ram}
+        lines, touched = ["laptop_id,brand,model,retailer,observed_at,price,currency"], []
+        with self.lock:
+            for lid, brand, model in self.db.execute("SELECT laptop_id, brand, model FROM products ORDER BY laptop_id").fetchall():
+                specs = load_specs(self.db, lid)
+                eff = peak_effect(ev, specs)
+                if not eff:
+                    continue
+                if not -0.5 <= eff <= 1.0:
+                    raise ValueError("the effect on one laptop would be outside -50 % .. +100 %")
+                for o in current_offers(self.db, lid):
+                    lines.append(f"{lid},{brand or ''},{model or ''},{o['retailer']},{iso(now)},{o['price'] * (1 + eff):.2f},EUR")
+                    touched.append({"laptop_id": lid, "retailer": o["retailer"], "old": o["price"], "new": round(o["price"] * (1 + eff), 2), "effect_pct": round(eff * 100, 2)})
+            if not touched:
+                raise ValueError("the event affects no laptop (no specifications or no offers)")
+            report = self.imports.run("\n".join(lines) + "\n", "csv", f"what-if:{code or 'custom'}:{iso(now)}")
+            with self.db:
+                self.db.execute("""INSERT INTO price_events (code, title_en, title_sk, starts_on, ramp_days, hold_days, decay_days, residual, driver, effect_pct,
+                                   effect_per_unit, min_ram_gb, source, simulated, created_at) VALUES (?, ?, ?, ?, 0, 30, 0, 1.0, ?, ?, ?, ?, 'operator', 1, ?)""",
+                                (code or "custom", title_en, title_sk, now.date().isoformat(), driver, pct, per, min_ram, iso(now)))
+                self.db.execute("INSERT INTO ops_audit (at, actor, action, detail) VALUES (?, ?, ?, ?)", (iso(now), actor, "price-event", f"{code or 'custom'} strength={strength}"))
+        return {"event": code or "custom", "title_en": title_en, "simulated": True, "imported": {k: report.get(k) for k in ("status", "inserted", "rejected")}, "changes": touched}
 
     def step_control(self) -> dict:
         """Sense -> decide -> place. Run by the controller role (one replica)."""
