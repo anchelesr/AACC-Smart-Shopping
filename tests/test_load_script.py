@@ -83,3 +83,34 @@ def test_unreachable_server_counts_every_request_as_an_error_and_bad_arguments_a
     out = capsys.readouterr().out
     assert "connection 5" in out and "VIOLATED" in out
     assert load.main(["--rps", "0"]) == 2 and load.main(["--weights", "nonsense=1"]) == 2
+
+
+def test_schedule_is_constant_without_a_ramp_and_rises_with_one():
+    flat = load.schedule(10, 2)
+    assert len(flat) == 20 and flat[1] - flat[0] == pytest.approx(0.1)
+    ramp = load.schedule(40, 30, ramp=10)
+    gaps = [b - a for a, b in zip(ramp, ramp[1:])]
+    assert gaps[0] == pytest.approx(1 / 10) and gaps[-1] == pytest.approx(1 / 40)          # starts at a quarter of the rate, ends at the full rate
+    assert all(g1 >= g2 - 1e-9 for g1, g2 in zip(gaps, gaps[1:])) and ramp[-1] < 30
+    assert len(ramp) < 40 * 30                                                               # fewer requests than a constant 40/s
+
+
+def test_requests_per_pod_are_counted_from_x_served_by():
+    rows = [("a", 0.1, 200, "api-1")] * 3 + [("a", 0.1, 200, "api-2")] * 2 + [("a", 0.1, 200)] + [("__elapsed__", 1.0, 0, "")]
+    s = load.summarize(rows, 2.0)
+    assert s["by_pod"] == {"api-1": 3, "api-2": 2, "unknown": 1} and s["overall"]["requests"] == 6
+
+
+def test_the_api_names_the_pod_that_answered_and_load_py_reports_it(server, monkeypatch, tmp_path, capsys):
+    import urllib.request
+    monkeypatch.setenv("POD_NAME", "shopping-api-test-1")
+    with urllib.request.urlopen(server + "/health/live") as r:
+        assert r.headers["X-Served-By"] == "shopping-api-test-1"
+    out = tmp_path / "r.json"
+    assert load.main(["--base", server, "--rps", "10", "--duration", "1", "--ramp", "0.5", "--json", str(out)]) == 0
+    text = capsys.readouterr().out
+    assert "served by pod (X-Served-By): shopping-api-test-1=" in text and "[1 pod(s)]" in text and "ramp 0.5 s" in text
+    assert list(json.loads(out.read_text())["by_pod"]) == ["shopping-api-test-1"]
+    monkeypatch.delenv("POD_NAME")
+    with urllib.request.urlopen(server + "/health/live") as r:
+        assert r.headers["X-Served-By"]                                                      # falls back to the host name

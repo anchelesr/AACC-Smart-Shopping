@@ -1,85 +1,89 @@
 
-[2026-12-04 15:48:43] Step 1: checking the tools
+[2026-12-04 19:00:20] Step 1: checking the tools
   OK   all tools found (local mode: curl, python3)
   date: 2026-12-04   mode: LOCAL dry run, simulated cluster   ollama: 0   load: 1
   The energy signal in this recording is SIMULATED; all gCO2e values are ESTIMATES.
 
-[2026-12-04 15:48:43] Step 2: starting the application locally (simulated cluster: pods do not really move)
+[2026-12-04 19:00:20] Step 2: starting the application locally (simulated cluster: pods do not really move)
   OK   API:        http://localhost:8080   (shop; operator page: http://localhost:8080/ops.html, token: demo-ops-token)
 
-[2026-12-04 15:48:44] Act 1: GREEN (simulated 120 gCO2e/kWh, 0.10 EUR/kWh): normal operation on the standard pool
-  --- snapshot: GREEN (before) at 2026-12-04 15:48:48 ---
+[2026-12-04 19:00:21] Act 1: GREEN (simulated 120 gCO2e/kWh, 0.10 EUR/kWh): normal operation on the standard pool
+  --- snapshot: GREEN (before) at 2026-12-04 19:00:25 ---
   operating mode (GET /ops/mode):
-    {"mode": "GREEN", "reason": "signals within normal range", "since": "2026-12-04T14:48:47+00:00", "placement_target": "standard", "policy_version": 1, "override": null, "signals": {"renewable": false, "intensity": 120.0, "intensity_at": "2026-12-04T14:48:47+00:00", "price": 0.1, "price_at": "2026-12-04T14:48:47+00:00", "renewable_at": "2026-12-04T14:48:47+00:00"}, "policy": {"carbon_amber": 300.0, 
+    {"mode": "GREEN", "reason": "signals within normal range", "since": "2026-12-04T18:00:23+00:00", "placement_target": "standard", "policy_version": 1, "override": null, "signals": {"renewable": false, "intensity": 120.0, "intensity_at": "2026-12-04T18:00:23+00:00", "price": 0.1, "price_at": "2026-12-04T18:00:23+00:00", "renewable_at": "2026-12-04T18:00:23+00:00"}, "policy": {"carbon_amber": 300.0, 
   nodes and pods: SIMULATED cluster (local mode), from GET /ops/runtime:
-    {"worker": [{"pod": "local-worker-simulated", "role": "all", "node": "standard-1", "pool": "standard", "seen_at": "2026-12-04T14:48:47+00:00", "age_s": 1.9, "running": true}], "controller": [{"pod": "local-worker-simulated", "role": "all", "node": "standard-1", "pool": "standard", "seen_at": "2026-12-04T14:48:47+00:00", "age_s": 1.9, "running": true}], "nodes": [{"node": "eco-1", "pool": "eco", "ready": true, "blocked": true, "seen_at": "2026-12-04T14:48:47+00:00"}, {"node": "standard-1", "pool": "standard", "ready": true, "blocked": false, "seen_at": "2026-12-04T14:48:47+00:00"}], "target_pool": "standard", "fresh_within_s": 90.0, "generated_at": "2026-12-04T14:48:48+00:00"}
-  assistant: route=SMALL model=local:stand-in mode=GREEN est_gco2e=0.020880000000000003 (ESTIMATE)
+    {"worker": [{"pod": "local-worker-simulated", "role": "all", "node": "standard-1", "pool": "standard", "seen_at": "2026-12-04T18:00:23+00:00", "age_s": 2.7, "running": true}], "controller": [{"pod": "local-worker-simulated", "role": "all", "node": "standard-1", "pool": "standard", "seen_at": "2026-12-04T18:00:23+00:00", "age_s": 2.7, "running": true}], "nodes": [{"node": "eco-1", "pool": "eco", "ready": true, "blocked": true, "seen_at": "2026-12-04T18:00:23+00:00"}, {"node": "standard-1", "pool": "standard", "ready": true, "blocked": false, "seen_at": "2026-12-04T18:00:23+00:00"}], "target_pool": "standard", "fresh_within_s": 90.0, "generated_at": "2026-12-04T18:00:25+00:00"}
+  assistant: route=SMALL model=local:stand-in [stand-in (template, not a language model)] mode=GREEN est_gco2e=0.020880000000000003 (ESTIMATE, model component only)
   emission metrics (ESTIMATES, from /metrics):
     shopping_operating_mode{mode="GREEN"} 1.0
     shopping_operating_mode{mode="AMBER"} 0.0
     shopping_operating_mode{mode="RED"} 0.0
     shopping_placement_target{pool="standard"} 1.0
     shopping_placement_target{pool="eco"} 0.0
-    shopping_job_estimated_emissions_gco2e_total 5.977818000474144e-06
+    shopping_job_estimated_emissions_gco2e_total 5.837027999973543e-06
     shopping_assistant_estimated_gco2e_per_answer_sum{mode="GREEN"} 0.020880000000000003
     shopping_assistant_estimated_gco2e_per_answer_count{mode="GREEN"} 1.0
 
-[2026-12-04 15:48:48] Act 2: RED (simulated 520 gCO2e/kWh, 0.35 EUR/kWh): the assistant stops calling a model, the worker moves to the eco pool
-  --- snapshot: RED (after the move) at 2026-12-04 15:48:50 ---
+[2026-12-04 19:00:25] Act 2: RED (simulated 520 gCO2e/kWh, 0.35 EUR/kWh): the assistant stops calling a model, the worker moves to the eco pool
+  --- snapshot: RED (after the move) at 2026-12-04 19:00:27 ---
   operating mode (GET /ops/mode):
-    {"mode": "RED", "reason": "carbon and price signal at RED", "since": "2026-12-04T14:48:50+00:00", "placement_target": "eco", "policy_version": 1, "override": null, "signals": {"renewable": false, "intensity": 520.0, "intensity_at": "2026-12-04T14:48:50+00:00", "price": 0.35, "price_at": "2026-12-04T14:48:50+00:00", "renewable_at": "2026-12-04T14:48:50+00:00"}, "policy": {"carbon_amber": 300.0, "ca
+    {"mode": "RED", "reason": "carbon and price signal at RED", "since": "2026-12-04T18:00:26+00:00", "placement_target": "eco", "policy_version": 1, "override": null, "signals": {"renewable": false, "intensity": 520.0, "intensity_at": "2026-12-04T18:00:26+00:00", "price": 0.35, "price_at": "2026-12-04T18:00:26+00:00", "renewable_at": "2026-12-04T18:00:26+00:00"}, "policy": {"carbon_amber": 300.0, "ca
   nodes and pods: SIMULATED cluster (local mode), from GET /ops/runtime:
-    {"worker": [{"pod": "local-worker-simulated", "role": "all", "node": "standard-1", "pool": "standard", "seen_at": "2026-12-04T14:48:50+00:00", "age_s": 0.9, "running": true}], "controller": [{"pod": "local-worker-simulated", "role": "all", "node": "standard-1", "pool": "standard", "seen_at": "2026-12-04T14:48:50+00:00", "age_s": 0.9, "running": true}], "nodes": [{"node": "eco-1", "pool": "eco", "ready": true, "blocked": false, "seen_at": "2026-12-04T14:48:50+00:00"}, {"node": "standard-1", "pool": "standard", "ready": true, "blocked": true, "seen_at": "2026-12-04T14:48:50+00:00"}], "target_pool": "eco", "fresh_within_s": 90.0, "generated_at": "2026-12-04T14:48:50+00:00"}
-  assistant: route=TEMPLATE model= mode=RED est_gco2e=0.0 (ESTIMATE)
+    {"worker": [{"pod": "local-worker-simulated", "role": "all", "node": "standard-1", "pool": "standard", "seen_at": "2026-12-04T18:00:26+00:00", "age_s": 1.7, "running": true}], "controller": [{"pod": "local-worker-simulated", "role": "all", "node": "standard-1", "pool": "standard", "seen_at": "2026-12-04T18:00:26+00:00", "age_s": 1.7, "running": true}], "nodes": [{"node": "eco-1", "pool": "eco", "ready": true, "blocked": false, "seen_at": "2026-12-04T18:00:26+00:00"}, {"node": "standard-1", "pool": "standard", "ready": true, "blocked": true, "seen_at": "2026-12-04T18:00:26+00:00"}], "target_pool": "eco", "fresh_within_s": 90.0, "generated_at": "2026-12-04T18:00:27+00:00"}
+  assistant: route=TEMPLATE model= mode=RED est_gco2e=0.0 (ESTIMATE, model component only)
   emission metrics (ESTIMATES, from /metrics):
     shopping_operating_mode{mode="GREEN"} 0.0
     shopping_operating_mode{mode="AMBER"} 0.0
     shopping_operating_mode{mode="RED"} 1.0
     shopping_placement_target{pool="standard"} 0.0
     shopping_placement_target{pool="eco"} 1.0
-    shopping_job_estimated_emissions_gco2e_total 5.977818000474144e-06
+    shopping_job_estimated_emissions_gco2e_total 5.837027999973543e-06
     shopping_assistant_estimated_gco2e_per_answer_sum{mode="GREEN"} 0.020880000000000003
     shopping_assistant_estimated_gco2e_per_answer_count{mode="GREEN"} 1.0
     shopping_assistant_estimated_gco2e_per_answer_sum{mode="RED"} 0.0
     shopping_assistant_estimated_gco2e_per_answer_count{mode="RED"} 1.0
 
-[2026-12-04 15:48:50] Load in RED: scripts/load.py, 20 requests/s for 60 s (the SLO of NFR-01: p95 <= 2 s)
+[2026-12-04 19:00:27] Load in RED: scripts/load.py, 20 requests/s for 60 s (the SLO of NFR-01: p95 <= 2 s)
   LOCAL run: one process on this computer; this is not the cluster.
 LOAD RED: 20 requests/s for 60 s against http://127.0.0.1:8080 (mix: GET /products x3, GET /products/{id}/insights x5, POST /assistant/ask x2; seed 1)
-requests: 1200 in 60.0 s (20.0/s)   errors: 0 (0.00 %; 5xx 0, 4xx 0, connection 0)
-latency: p50 3.2 ms   p95 14.4 ms   p99 18.0 ms   max 30.6 ms
-  GET /products                  n=372   errors=0    p50     10.3 ms  p95     17.4 ms  p99     20.1 ms
-  GET /products/{id}/insights    n=605   errors=0    p50      2.8 ms  p95      4.2 ms  p99      4.9 ms
-  POST /assistant/ask            n=223   errors=0    p50      3.1 ms  p95      4.8 ms  p99      7.0 ms
-SLO p95 <= 2 s (NFR-01): HOLDS (whole mix p95 = 0.014 s ok; insights p95 = 0.004 s ok; error rate 0.00 % of at most 1 % ok)
+requests: 1201 in 60.0 s (20.0/s)   errors: 0 (0.00 %; 5xx 0, 4xx 0, connection 0)
+latency: p50 3.2 ms   p95 13.4 ms   p99 18.2 ms   max 30.2 ms
+  GET /products                  n=373   errors=0    p50     10.3 ms  p95     17.3 ms  p99     19.8 ms
+  GET /products/{id}/insights    n=605   errors=0    p50      2.8 ms  p95      4.4 ms  p99      5.1 ms
+  POST /assistant/ask            n=223   errors=0    p50      3.1 ms  p95      5.2 ms  p99      6.1 ms
+served by pod (X-Served-By): local-worker-simulated=1201   [1 pod(s)]
+SLO p95 <= 2 s (NFR-01): HOLDS (whole mix p95 = 0.013 s ok; insights p95 = 0.004 s ok; error rate 0.00 % of at most 1 % ok)
   mode during the load: RED
 
-[2026-12-04 15:49:50] Act 3: back to GREEN (simulated 120 gCO2e/kWh): the worker returns to the standard pool
-  --- snapshot: GREEN (again) at 2026-12-04 15:49:55 ---
+[2026-12-04 19:01:27] Act 3: back to GREEN (simulated 120 gCO2e/kWh): the worker returns to the standard pool
+  --- snapshot: GREEN (again) at 2026-12-04 19:01:31 ---
   operating mode (GET /ops/mode):
-    {"mode": "GREEN", "reason": "signals within normal range", "since": "2026-12-04T14:49:53+00:00", "placement_target": "standard", "policy_version": 1, "override": null, "signals": {"renewable": false, "intensity": 120.0, "intensity_at": "2026-12-04T14:49:53+00:00", "price": 0.1, "price_at": "2026-12-04T14:49:53+00:00", "renewable_at": "2026-12-04T14:49:53+00:00"}, "policy": {"carbon_amber": 300.0, 
+    {"mode": "GREEN", "reason": "signals within normal range", "since": "2026-12-04T18:01:29+00:00", "placement_target": "standard", "policy_version": 1, "override": null, "signals": {"renewable": false, "intensity": 120.0, "intensity_at": "2026-12-04T18:01:29+00:00", "price": 0.1, "price_at": "2026-12-04T18:01:29+00:00", "renewable_at": "2026-12-04T18:01:29+00:00"}, "policy": {"carbon_amber": 300.0, 
   nodes and pods: SIMULATED cluster (local mode), from GET /ops/runtime:
-    {"worker": [{"pod": "local-worker-simulated", "role": "all", "node": "standard-1", "pool": "standard", "seen_at": "2026-12-04T14:49:53+00:00", "age_s": 2.0, "running": true}], "controller": [{"pod": "local-worker-simulated", "role": "all", "node": "standard-1", "pool": "standard", "seen_at": "2026-12-04T14:49:53+00:00", "age_s": 2.0, "running": true}], "nodes": [{"node": "eco-1", "pool": "eco", "ready": true, "blocked": true, "seen_at": "2026-12-04T14:49:53+00:00"}, {"node": "standard-1", "pool": "standard", "ready": true, "blocked": false, "seen_at": "2026-12-04T14:49:53+00:00"}], "target_pool": "standard", "fresh_within_s": 90.0, "generated_at": "2026-12-04T14:49:55+00:00"}
-  assistant: route=SMALL model=local:stand-in mode=GREEN est_gco2e=0.020928000000000002 (ESTIMATE)
+    {"worker": [{"pod": "local-worker-simulated", "role": "all", "node": "standard-1", "pool": "standard", "seen_at": "2026-12-04T18:01:29+00:00", "age_s": 2.9, "running": true}], "controller": [{"pod": "local-worker-simulated", "role": "all", "node": "standard-1", "pool": "standard", "seen_at": "2026-12-04T18:01:29+00:00", "age_s": 2.9, "running": true}], "nodes": [{"node": "eco-1", "pool": "eco", "ready": true, "blocked": true, "seen_at": "2026-12-04T18:01:29+00:00"}, {"node": "standard-1", "pool": "standard", "ready": true, "blocked": false, "seen_at": "2026-12-04T18:01:29+00:00"}], "target_pool": "standard", "fresh_within_s": 90.0, "generated_at": "2026-12-04T18:01:31+00:00"}
+  assistant: route=SMALL model=local:stand-in [stand-in (template, not a language model)] mode=GREEN est_gco2e=0.020928000000000002 (ESTIMATE, model component only)
   emission metrics (ESTIMATES, from /metrics):
     shopping_operating_mode{mode="GREEN"} 1.0
     shopping_operating_mode{mode="AMBER"} 0.0
     shopping_operating_mode{mode="RED"} 0.0
     shopping_placement_target{pool="standard"} 1.0
     shopping_placement_target{pool="eco"} 0.0
-    shopping_job_estimated_emissions_gco2e_total 5.977818000474144e-06
+    shopping_job_estimated_emissions_gco2e_total 5.837027999973543e-06
     shopping_assistant_estimated_gco2e_per_answer_sum{mode="GREEN"} 0.041808000000000005
     shopping_assistant_estimated_gco2e_per_answer_count{mode="GREEN"} 2.0
     shopping_assistant_estimated_gco2e_per_answer_sum{mode="RED"} 0.0
     shopping_assistant_estimated_gco2e_per_answer_count{mode="RED"} 224.0
 
-[2026-12-04 15:49:55] Evidence: Prometheus
+[2026-12-04 19:01:31] Evidence: Prometheus
 
-[2026-12-04 15:49:55] RESULT (2026-12-04 15:49:55)
+[2026-12-04 19:01:31] RESULT (2026-12-04 19:01:31)
   [SKIP] worker moved to the eco pool (needs the kind cluster; run without --local)
   [SKIP] worker returned to the standard pool (needs the kind cluster)
   [SKIP] metrics are in Prometheus (needs the kind cluster)
-  [PASS] SLO p95 holds in RED (p95 0.014375972999914666 s <= 2 s at 20 requests/s for 60 s, LOCAL run, not the cluster)
+  [SKIP] Prometheus shows one current mode after the switch back to GREEN (needs the kind cluster)
+  [PASS] SLO p95 holds in RED (p95 0.013372013999969568 s <= 2 s at 20 requests/s for 60 s, LOCAL run, not the cluster)
+  [SKIP] HPA scaled up DURING the load and the new replica served requests (needs the kind cluster; --load-in-cluster is not run with --local)
+  [SKIP] SLO holds in RED, in cluster (needs the kind cluster)
   [PASS] assistant route changed in RED and recovered: GREEN=SMALL, RED=TEMPLATE, GREEN again=SMALL
   signal: SIMULATED; emissions: ESTIMATES. Evidence saved unedited in docs/evidence/demo-local-dryrun-2026-12-04.txt
   OVERALL: PASS (checks marked SKIP were not run)

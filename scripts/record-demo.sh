@@ -2,7 +2,7 @@
 # One command for the video: builds, creates the kind cluster, deploys, opens the port-forwards and walks through
 # GREEN -> RED -> GREEN, printing proof at every step. The whole output is saved unedited to docs/evidence/demo-<date>.txt (--local: demo-local-dryrun-<date>.txt).
 #
-#   scripts/record-demo.sh [--pause] [--with-ollama] [--no-build] [--keep] [--local] [--load]
+#   scripts/record-demo.sh [--pause] [--with-ollama] [--no-build] [--keep] [--local] [--load] [--load-in-cluster]
 #
 #   --pause        wait for Enter before every step, so you can comment while recording
 #   --with-ollama  the same scenario with real local models (also runs scripts/ollama-evidence.sh; output in docs/evidence/ollama-<date>.txt)
@@ -10,6 +10,11 @@
 #   --keep         do not stop the port-forwards at the end (Grafana and Prometheus stay open for the video)
 #   --load         during the RED phase run scripts/load.py (default 20 requests/s for 60 s; LOAD_RPS and LOAD_SECONDS change it), write its result into the
 #                  evidence and check that p95 stays within the SLO (2 s, NFR-01). On a cluster the state of the autoscaler is printed before, during and after.
+#   --load-in-cluster  during the RED phase run the Kubernetes Job deploy/k8s/jobs (scripts/load.py INSIDE the cluster against the Service shopping-api; defaults
+#                  40 requests/s for 180 s with a 30 s ramp; LOAD_IC_RPS, LOAD_IC_SECONDS and LOAD_IC_RAMP change them). Every 15 s the script writes
+#                  `kubectl get hpa` and `kubectl get pods -l app.kubernetes.io/name=shopping-api -o wide`, and at the end the log of the Job. The check
+#                  "HPA scaled up DURING the load and the new replica served requests" needs at least 2 different pods in the X-Served-By distribution.
+#                  Not available with --local (reported as SKIP). The plain --load (through a port-forward to one pod) is unchanged.
 #   --local        dry run WITHOUT a cluster: starts the application on this computer (simulated cluster). Pods do not move, so
 #                  the checks that need a real cluster are reported as SKIP, never as PASS.
 #
@@ -18,12 +23,13 @@ set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 ROOT="$(pwd)"
 
-PAUSE=0; OLLAMA=0; BUILD=1; KEEP=0; LOCAL=0; LOAD=0
+PAUSE=0; OLLAMA=0; BUILD=1; KEEP=0; LOCAL=0; LOAD=0; LOAD_IC=0
+LOAD_IC_RPS="${LOAD_IC_RPS:-40}"; LOAD_IC_SECONDS="${LOAD_IC_SECONDS:-180}"; LOAD_IC_RAMP="${LOAD_IC_RAMP:-30}"
 LOAD_RPS="${LOAD_RPS:-20}"; LOAD_SECONDS="${LOAD_SECONDS:-60}"
 for a in "$@"; do
   case "$a" in
-    --pause) PAUSE=1 ;; --with-ollama) OLLAMA=1 ;; --no-build) BUILD=0 ;; --keep) KEEP=1 ;; --local) LOCAL=1 ;; --load) LOAD=1 ;;
-    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
+    --pause) PAUSE=1 ;; --with-ollama) OLLAMA=1 ;; --no-build) BUILD=0 ;; --keep) KEEP=1 ;; --local) LOCAL=1 ;; --load) LOAD=1 ;; --load-in-cluster) LOAD_IC=1 ;;
+    -h|--help) sed -n '2,22p' "$0"; exit 0 ;;
     *) echo "unknown option: $a (see --help)"; exit 2 ;;
   esac
 done
@@ -48,6 +54,8 @@ EVID="$ROOT/docs/evidence"; mkdir -p "$EVID"
 OUTFILE="$EVID/demo-$DATE.txt"
 [ "$OLLAMA" = 1 ] && OUTFILE="$EVID/demo-ollama-$DATE.txt"
 [ "$LOCAL" = 1 ] && OUTFILE="$EVID/demo-local-dryrun-$DATE.txt"   # a dry run is not the cluster evidence
+# never overwrite earlier evidence from the same day
+if [ -e "$OUTFILE" ]; then OUTFILE="${OUTFILE%.txt}-$(date +%H%M%S).txt"; fi
 exec > >(tee "$OUTFILE") 2>&1
 
 APP_PID=""
@@ -151,7 +159,8 @@ snapshot() {   # snapshot <label>
   fi
   local ans; ans="$(ask "${QUESTIONS[$((QN % 3))]}")"; QN=$((QN + 1))
   LAST_ROUTE="$(route_of "$ans")"
-  echo "  assistant: route=${LAST_ROUTE:-?} model=$(model_of "$ans") mode=$(mode) est_gco2e=$(gco2e_of "$ans") (ESTIMATE)"
+  local mdl; mdl="$(model_of "$ans")"; [ "$mdl" = "local:stand-in" ] && mdl="local:stand-in [stand-in (template, not a language model)]"
+  echo "  assistant: route=${LAST_ROUTE:-?} model=$mdl mode=$(mode) est_gco2e=$(gco2e_of "$ans") (ESTIMATE, model component only)"
   echo "  emission metrics (ESTIMATES, from /metrics):"
   ops_get /metrics | grep -E '^shopping_(job_estimated_emissions_gco2e_total|assistant_estimated_gco2e_per_answer_(sum|count)|operating_mode\{|placement_target\{)' | sed 's/^/    /'
 }
@@ -191,6 +200,35 @@ if [ "$LOAD" = 1 ]; then
   echo "  mode during the load: $(mode)"
 fi
 
+IC_STATE="not-run"; IC_PODS=0; IC_RC=-1; IC_MAX_REPLICAS=0; IC_LOG=""
+if [ "$LOAD_IC" = 1 ] && [ "$LOCAL" = 0 ]; then
+  step "Load in RED, INSIDE the cluster: Job shopping-load, $LOAD_IC_RPS requests/s for $LOAD_IC_SECONDS s (ramp $LOAD_IC_RAMP s) against the Service shopping-api"
+  echo "  The Job sends the requests to the Service, which spreads them over all ready API replicas (a port-forward would pin them to one pod)."
+  show_hpa "autoscaler BEFORE the in-cluster load"
+  kubectl -n "$NS" delete job shopping-load --ignore-not-found >/dev/null 2>&1
+  kubectl kustomize deploy/k8s/jobs \
+    | sed -e '/name: LOAD_RPS$/{n;s/value:.*/value: "'"$LOAD_IC_RPS"'"/}' -e '/name: LOAD_SECONDS$/{n;s/value:.*/value: "'"$LOAD_IC_SECONDS"'"/}' -e '/name: LOAD_RAMP$/{n;s/value:.*/value: "'"$LOAD_IC_RAMP"'"/}' \
+    | kubectl apply -f - || echo "  FAIL: could not create the Job"
+  IC_END=$((SECONDS + LOAD_IC_SECONDS + 300)); IC_NEXT=0
+  while [ $SECONDS -lt $IC_END ]; do
+    ok_n="$(kubectl -n "$NS" get job shopping-load -o jsonpath='{.status.succeeded}' 2>/dev/null)"; bad_n="$(kubectl -n "$NS" get job shopping-load -o jsonpath='{.status.failed}' 2>/dev/null)"
+    [ -n "$ok_n" ] && { IC_STATE="succeeded"; break; }; [ -n "$bad_n" ] && { IC_STATE="failed"; break; }
+    if [ $SECONDS -ge $IC_NEXT ]; then
+      show_hpa "autoscaler DURING the in-cluster load"
+      rep="$(kubectl -n "$NS" get hpa shopping-api -o jsonpath='{.status.currentReplicas}' 2>/dev/null)"; [ "${rep:-0}" -gt "$IC_MAX_REPLICAS" ] 2>/dev/null && IC_MAX_REPLICAS="$rep"
+      IC_NEXT=$((SECONDS + 15))
+    fi
+    sleep 3
+  done
+  [ "$IC_STATE" = "not-run" ] && IC_STATE="timeout"
+  echo "  Job state: $IC_STATE   (highest replica count seen by the autoscaler during the load: $IC_MAX_REPLICAS)"
+  IC_LOG="$(kubectl -n "$NS" logs job/shopping-load 2>&1)"
+  echo "  --- log of the Job (scripts/load.py inside the cluster) ---"; printf '%s\n' "$IC_LOG" | sed 's/^/    /'
+  IC_PODS="$(printf '%s' "$IC_LOG" | sed -n 's/.*\[\([0-9][0-9]*\) pod(s)\].*/\1/p' | tail -1)"; IC_PODS="${IC_PODS:-0}"
+  [ "$IC_STATE" = "succeeded" ] && IC_RC=0 || IC_RC=1
+  show_hpa "autoscaler AFTER the in-cluster load"
+fi
+
 step "Act 3: back to GREEN (simulated 120 gCO2e/kWh): the worker returns to the standard pool"
 ops_put /ops/simulation '{"intensity": 120, "price": 0.10, "renewable": false}' >/dev/null
 until_ok 120 is_mode GREEN || echo "  (GREEN not reached in time)"
@@ -201,12 +239,23 @@ snapshot "GREEN (again)"; GREEN2_ROUTE="$LAST_ROUTE"
 
 # ------------------------------------------------------------------ 4. Prometheus and verdict
 step "Evidence: Prometheus"
-PROM_OK=1
+PROM_OK=1; SETTLE_S=-1; SETTLE_MODE=""
 if [ "$LOCAL" = 0 ]; then
   echo "  (waiting up to 90 s for the scrape)"
   until_ok 90 prom_has 'shopping_operating_mode' && until_ok 90 prom_has 'shopping_assistant_estimated_gco2e_per_answer_count' && PROM_OK=0
-  for q in 'max by (mode) (shopping_operating_mode)' 'max by (mode) (shopping_assistant_estimated_gco2e_per_answer_count)' 'max(shopping_job_estimated_emissions_gco2e_total)'; do
-    printf '  query %s\n    ' "$q"; curl -s --max-time 10 --get "http://127.0.0.1:$PROM_PORT/api/v1/query" --data-urlencode "query=$q" | head -c 500; echo
+  # The scrape interval is 5 s and the pods are scraped at different moments, so right after a switch one pod can still report the old mode.
+  # Repeat the query over ALL pods (value 1 = active) until it returns a single mode (at most 90 s) and record how long that took.
+  MODE_Q='max by (mode) (shopping_operating_mode == 1)'; SETTLE_S=-1; SETTLE_MODE=""; t0=$SECONDS
+  while [ $((SECONDS - t0)) -le 90 ]; do
+    res="$(curl -s --max-time 10 --get "http://127.0.0.1:$PROM_PORT/api/v1/query" --data-urlencode "query=$MODE_Q")"
+    n="$(printf '%s' "$res" | grep -o '"mode":"[A-Z]*"' | wc -l)"
+    if [ "$n" = 1 ]; then SETTLE_S=$((SECONDS - t0)); SETTLE_MODE="$(printf '%s' "$res" | sed -n 's/.*"mode":"\([A-Z]*\)".*/\1/p')"; break; fi
+    sleep 2
+  done
+  echo "  mode query over all pods: $MODE_Q"
+  echo "    returned a single mode ($SETTLE_MODE) after $SETTLE_S s of repeating it (-1 = not within 90 s); last answer: $(printf '%s' "$res" | head -c 300)"
+  for q in 'max by (mode) (shopping_operating_mode{role="controller"} == 1)' 'max by (mode) (shopping_assistant_estimated_gco2e_per_answer_count)' 'max by (mode, component) (shopping_assistant_estimated_gco2e_by_component_total)' 'max(shopping_job_estimated_emissions_gco2e_total)'; do
+    printf '  query %s\n    ' "$q"; curl -s --max-time 10 --get "http://127.0.0.1:$PROM_PORT/api/v1/query" --data-urlencode "query=$q" | head -c 600; echo
   done
 fi
 
@@ -222,14 +271,28 @@ if [ "$LOCAL" = 1 ]; then
   check SKIP "worker moved to the eco pool (needs the kind cluster; run without --local)"
   check SKIP "worker returned to the standard pool (needs the kind cluster)"
   check SKIP "metrics are in Prometheus (needs the kind cluster)"
+  check SKIP "Prometheus shows one current mode after the switch back to GREEN (needs the kind cluster)"
 else
   if [ "$MOVED" = 0 ]; then check PASS "worker moved to the eco pool in RED"; else check FAIL "worker moved to the eco pool in RED"; fi
   if [ "$BACK" = 0 ]; then check PASS "worker returned to the standard pool in GREEN"; else check FAIL "worker returned to the standard pool in GREEN"; fi
   if [ "$PROM_OK" = 0 ]; then check PASS "metrics (mode, gCO2e per answer) are in Prometheus"; else check FAIL "metrics (mode, gCO2e per answer) are in Prometheus"; fi
+  if [ "$SETTLE_S" -ge 0 ] && [ "$SETTLE_MODE" = GREEN ]; then check PASS "Prometheus shows ONE current mode (GREEN) after the switch back, settled after $SETTLE_S s"
+  else check FAIL "Prometheus shows ONE current mode (GREEN) after the switch back (settled: $SETTLE_S s, mode: ${SETTLE_MODE:-none}; -1 = not within 90 s)"; fi
 fi
 if [ "$LOAD" = 1 ]; then
   if [ "$LOAD_RC" = 0 ]; then check PASS "SLO p95 holds in RED (p95 ${LOAD_P95:-?} s <= 2 s at $LOAD_RPS requests/s for $LOAD_SECONDS s$([ "$LOCAL" = 1 ] && echo ", LOCAL run, not the cluster"))"
   else check FAIL "SLO holds in RED (load.py exit code $LOAD_RC: p95 of the whole mix ${LOAD_P95:-?} s; the insights p95 or the error rate may be over the limit, see the load output above)"; fi
+fi
+if [ "$LOAD_IC" = 1 ]; then
+  if [ "$LOCAL" = 1 ]; then
+    check SKIP "HPA scaled up DURING the load and the new replica served requests (needs the kind cluster; --load-in-cluster is not run with --local)"
+    check SKIP "SLO holds in RED, in cluster (needs the kind cluster)"
+  else
+    if [ "${IC_PODS:-0}" -ge 2 ] 2>/dev/null; then check PASS "HPA scaled up DURING the load and the new replica served requests ($IC_PODS different pods in X-Served-By, up to $IC_MAX_REPLICAS replicas)"
+    else check FAIL "HPA scaled up DURING the load and the new replica served requests (only ${IC_PODS:-0} pod(s) in X-Served-By; Job state $IC_STATE; highest replica count $IC_MAX_REPLICAS)"; fi
+    if [ "$IC_RC" = 0 ]; then check PASS "SLO holds in RED, in cluster (Job shopping-load: load.py verdict HOLDS, $LOAD_IC_RPS requests/s for $LOAD_IC_SECONDS s)"
+    else check FAIL "SLO holds in RED, in cluster (Job state $IC_STATE: see the log of the Job above)"; fi
+  fi
 fi
 if [ "$LOCAL" = 0 ]; then
   if [ "${METRICS_SERVER:-0}" = 1 ] && hpa_has_reading; then check PASS "autoscaler shopping-api reports a CPU reading (metrics-server works)"

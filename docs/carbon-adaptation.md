@@ -108,13 +108,22 @@ with `E` the energy of one functional unit in kWh, `I` the carbon intensity in g
 | Item | Assistant answer | Forecast job |
 |---|---|---|
 | Functional unit R | one answer of the assistant | one forecast job run by the scheduler |
-| Boundary in space | server-side compute of the model call: the gateway, the small local model (the large external model has no estimate and is left out) | server-side compute of the worker pod for the job |
+| Boundary in space | server-side compute of the answer: the model call (the small local model; the large external model has no estimate and is left out) **and the overhead of the shopper API that serves the request** | server-side compute of the worker pod for the job |
 | Boundary in time | from the call of the router to the end of the answer (`latency_ms`) | from the start of the job to its end (`duration_s`, or `SHOPPING_JOB_ASSUMED_SECONDS` if set, the same time basis the scheduler uses for its energy) |
 | Excluded | the shopper's device, network transfer, the web tier, the database, monitoring, **the idle baseline of the nodes** (reported separately, see below), training of the models | the same |
-| E (energy) | `(tokens_in + tokens_out) x wh_per_token / 1000` kWh, `wh_per_token = 0.0004` Wh (configured assumption); the router assumes `tokens_out = 220`, so the value is an upper bound; template, cache and refused answers call no model: E = 0 | `POWER_W[pool] x duration_s / 3,600,000` kWh, `POWER_W` = 65 W (standard) or 45 W (eco), assumed average power of a worker |
+| E (energy) | `(tokens_in + tokens_out) x wh_per_token / 1000` kWh, `wh_per_token = 0.0004` Wh (configured assumption); the router assumes `tokens_out = 220`, so the value is an upper bound; template, cache and refused answers call no model: E_model = 0. **Plus the API overhead of every answer:** `E_api = P_api x answer duration x CPU share` (`P_api` = `POWER_W[standard]` = 65 W, `CPU share` = 0.25, both configurable assumptions, see below). `E = E_model + E_api` | `POWER_W[pool] x duration_s / 3,600,000` kWh, `POWER_W` = 65 W (standard) or 45 W (eco), assumed average power of a worker |
 | I (intensity) | location-based intensity of the signal when the answer was made (simulated unless a real feed is configured) | the same, at the time of the run |
 | M (embodied) | `TE x (TS / TL) x (RS / TR)` with TS = the latency of the answer | the same with TS = the run time of the job |
-| Stored result | `est_gco2e` (`E x I`) with the router decision; the metric adds M | `job_log.gco2e` (`E x I`); the metric adds M |
+| Stored result | `est_gco2e` (the model component of `E x I`) with the router decision; the metrics add the API component and M, both computed from the stored latency and the signal in force | `job_log.gco2e` (`E x I`); the metric adds M |
+
+**API overhead (A2).** Before this change a template, cache or refused answer had E = 0 although the API process used CPU to build and send it. Now every answer carries an estimated overhead of the API, added to answers with a model as well so that the modes are comparable, and the two components are kept apart:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `SHOPPING_API_POWER_W` | 65 | `P_api`: derived from the existing assumed active power of a standard-pool worker (`scheduler.POWER_W["standard"]`). An assumption. |
+| `SHOPPING_API_CPU_SHARE` | 0.25 | Part of that power charged to one request being answered. **An assumption, not measured**; capped at 1. |
+
+`E_api = P_api x answer duration x CPU share`, `gCO2e_api = E_api x I` with `I` of the newest valid signal sample at the time of the answer. Example: a 5 ms template answer at 520 gCO2e/kWh: 65 W x 0.005 s x 0.25 = 0.081 J = 2.3e-8 kWh = about 1.2e-5 gCO2e. **The saving in RED is therefore mainly that no model is called (a model answer costs orders of magnitude more), not that the answer consumes nothing.** The measurement boundary of the SCI explicitly contains the API overhead; it does not contain the web tier outside the API process, the database or the network. The carbon experiment (`docs/carbon-experiment.md`) is unchanged: it compares forecast jobs and does not use the answer overhead (its diff is empty).
 
 **Embodied carbon M (configuration).** `TE`, `TL` and `RS / TR` are environment variables with defaults that are documented here:
 
@@ -130,7 +139,7 @@ With these defaults `M` is 4.3e6 g x 0.05 / (4 x 365.25 x 86,400 s) = about 0.00
 
 **What is an estimate and what is a measurement.** Nothing in the SCI is measured. E is a configured power or token factor times a duration, I is a simulated or configured signal, `TE`, `TL` and the resource share are assumptions with the source named above, and the idle power is assumed. All values are labelled ESTIMATE: the metric names contain `estimated`, the panels start with "ESTIMATE:", and `/ops.html` and `/ops/carbon` show an ESTIMATE label. They are suitable for comparing modes and for showing the direction of the adaptation, not for reporting absolute emissions. A calibration with Kepler or CodeCarbon (see [Observability](observability.md)) would replace the assumed power factors; CodeCarbon does not measure outside the process it runs in, so it cannot replace them for the cluster.
 
-**Metrics.** `shopping_assistant_estimated_gco2e_per_answer{mode}` and `shopping_forecast_job_estimated_gco2e` (energy x intensity, without M); `shopping_assistant_estimated_sci_gco2e_per_answer{mode}` and `shopping_forecast_job_estimated_sci_gco2e` (SCI, with M); `shopping_assistant_estimated_electricity_cost_eur_per_answer{mode}` and `shopping_job_estimated_electricity_cost_eur_total` (cost, next section). The histograms have `_bucket`, `_sum` and `_count` and are derived from the database, so every pod exposes the same values; dashboards combine pods with `max`, not `sum`. Panels: "ESTIMATE: SCI per answer (gCO2e, average by mode)", "ESTIMATE: SCI per forecast job (gCO2e)", "ESTIMATE: electricity cost (EUR)", "ESTIMATE: idle power by pool (W)". The first estimate (`E x I`) keeps its panels.
+**Metrics.** `shopping_assistant_estimated_gco2e_per_answer{mode}` (the MODEL component only, kept as before) and `shopping_forecast_job_estimated_gco2e` (energy x intensity, without M); `shopping_assistant_estimated_{energy_kwh,gco2e,cost_eur}_by_component_total{mode,component}` with `component` = `model` or `api` (counters from the database; the average per answer is the counter divided by `shopping_assistant_estimated_sci_gco2e_per_answer_count`); `shopping_assistant_estimated_sci_gco2e_per_answer{mode}` (SCI of an answer: model + API + M) and `shopping_forecast_job_estimated_sci_gco2e` (SCI of a job, with M); `shopping_assistant_estimated_electricity_cost_eur_per_answer{mode}` and `shopping_job_estimated_electricity_cost_eur_total` (cost, next section). The histograms have `_bucket`, `_sum` and `_count` and are derived from the database, so every pod exposes the same values; dashboards combine pods with `max`, not `sum`. Panels: "ESTIMATE: SCI per answer (gCO2e, average by mode)", "ESTIMATE: SCI per forecast job (gCO2e)", "ESTIMATE: electricity cost (EUR)", "ESTIMATE: idle power by pool (W)", "ESTIMATE: gCO2e per answer by mode, split model / API overhead". The first estimate (`E x I`) keeps its panels.
 
 ### Cost and the trade-off between energy, emissions, cost and latency
 
@@ -140,7 +149,7 @@ With these defaults `M` is 4.3e6 g x 0.05 / (4 x 365.25 x 86,400 s) = about 0.00
 
 | | GREEN | AMBER | RED |
 | --- | --- | --- | --- |
-| Energy | the most: all due jobs run, a small model answers | less: fewer concurrent jobs, small model only for valuable questions | the least extra: jobs wait for their deadline, answers come from templates or the cache (no model, E = 0) |
+| Energy | the most: all due jobs run, a small model answers | less: fewer concurrent jobs, small model only for valuable questions | the least extra: jobs wait for their deadline, answers come from templates or the cache (no model, so no model energy; the small API overhead remains) |
 | Emissions | low per kWh, so more work is acceptable | work moves towards cleaner moments | the dirtiest energy is avoided, but only for work that can wait; the embodied part M does not disappear (the server exists anyway) |
 | Cost | low price: the same work costs least | medium | the price is high, so skipped work saves the most money |
 | Latency and quality | the best: full answers, forecasts fresh | forecasts may be up to half a deadline window old | the price of saving: simplified answers and forecasts as old as the deadline allows; the shopper path itself is never slowed |

@@ -382,6 +382,7 @@ class Application:
         with self.lock:
             router = [{"mode": r[0] or "none", "route": r[1] or "none", "count": r[2]} for r in
                       self.db.execute("SELECT mode, route, COUNT(*) FROM traces GROUP BY mode, route ORDER BY mode, route")]
+            models = [{"model": r[0] or "none", "count": r[1]} for r in self.db.execute("SELECT model, COUNT(*) FROM traces GROUP BY model ORDER BY model")]
             answers, jobs = answer_gco2e_values(self.db), job_gco2e_values(self.db)
             kwh = self.db.execute("SELECT COALESCE(SUM(kwh),0) FROM job_log WHERE decision='run'").fetchone()[0]
             cfg = sci.SciConfig.from_env()
@@ -395,7 +396,7 @@ class Application:
             answers_by_mode.setdefault(m, summary([]))
             answers_by_mode[m].update({k: v for k, v in sci.summarize(units).items() if k not in ("n", "total_gco2e", "average_gco2e")})
         jobs_summary = {**summary(jobs), "total_kwh": kwh, **{k: v for k, v in sci.summarize(job_units).items() if k not in ("n", "total_gco2e", "average_gco2e")}}
-        return {"label": "ESTIMATE", "router": router, "answers_by_mode": answers_by_mode, "jobs": jobs_summary,
+        return {"label": "ESTIMATE", "router": router, "models": models, "answers_by_mode": answers_by_mode, "jobs": jobs_summary,
                 "sci": {"formula": "SCI = (E x I + M) per R; R = one answer or one forecast job", **cfg.describe()},
                 "idle": {"label": "ESTIMATE", "power_w_by_pool": idle_w, "energy_kwh_since_start_by_pool": idle_kwh,
                          "note": "Idle baseline of the ready nodes; reported separately and not added to the units."},

@@ -9,7 +9,9 @@ from __future__ import annotations
 import hmac
 import json
 import mimetypes
+import os
 import re
+import socket
 import time
 from dataclasses import asdict, fields
 from datetime import timedelta
@@ -42,6 +44,11 @@ def _num(v, name):
         return float(v)
     except (TypeError, ValueError):
         raise HttpError(400, f"{name} must be a number")
+
+
+def served_by() -> str:
+    """Name of the pod (POD_NAME from the downward API) or of the host that answered: shows which replica served a request."""
+    return os.environ.get("POD_NAME") or socket.gethostname()
 
 
 def make_wsgi(app: Application) -> Callable:
@@ -327,7 +334,7 @@ def make_wsgi(app: Application) -> Callable:
         return got.startswith("Bearer ") and hmac.compare_digest(got[7:], app.ops_token)
 
     def respond(start, status: int, body: bytes, ctype: str, extra=()):
-        start(f"{status} {_REASON.get(status, 'OK')}", [("Content-Type", ctype), ("Content-Length", str(len(body))), *HEADERS, *extra])
+        start(f"{status} {_REASON.get(status, 'OK')}", [("Content-Type", ctype), ("Content-Length", str(len(body))), *HEADERS, ("X-Served-By", served_by()), *extra])
         return [body]
 
     def wsgi(environ, start_response):

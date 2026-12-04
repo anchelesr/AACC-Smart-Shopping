@@ -79,3 +79,4 @@ body.ops main, body.ops header, body.ops footer { max-width:1500px; }
 .spec-table { border-collapse:collapse; width:100%; min-width:max-content; } .spec-table th, .spec-table td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:top; } .spec-table tbody th { color:var(--muted); font-weight:600; white-space:nowrap; position:sticky; left:0; background:var(--card); } .spec-table td.bestval { color:var(--buy); font-weight:700; }
 .event-list { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:8px; margin:8px 0; } .event-btn { display:flex; flex-direction:column; align-items:flex-start; gap:4px; text-align:left; height:auto; padding:10px 12px; } .event-btn .muted { font-size:.85rem; font-weight:400; }
 .outlook td.num, .outlook th.num { text-align:right; } .evt-desc { display:block; font-size:.88rem; color:var(--muted); }
+.stand-in { font-style:italic; }

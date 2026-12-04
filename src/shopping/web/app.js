@@ -59,6 +59,7 @@ const L = {
   explainTitle: ["AI explanation", "AI vysvetlenie"], explain: ["Explain the recommendation", "Vysvetliť odporúčanie"], askLabel: ["Or ask your own question", "Alebo sa opýtajte vlastnú otázku"], ask: ["Ask", "Opýtať sa"],
   thinking: ["Working on the answer…", "Pripravujem odpoveď…"], you: ["You", "Vy"], explainQ: ["Explain the recommendation", "Vysvetliť odporúčanie"],
   route: ["Route", "Trasa"], model: ["Model", "Model"], energyMode: ["Energy mode", "Energetický režim"], noModel: ["none (fixed template)", "žiadny (pevná šablóna)"],
+  standIn: ["stand-in (template, not a language model)", "náhradný model (šablóna, nie jazykový model)"],
   routeTEMPLATE: ["TEMPLATE: fixed text, no AI model", "TEMPLATE: pevný text, bez AI modelu"], routeSMALL: ["SMALL: small local model", "SMALL: malý lokálny model"], routeLARGE: ["LARGE: large external model", "LARGE: veľký externý model"],
   routeCACHE: ["CACHE: earlier answer reused", "CACHE: znovu použitá skoršia odpoveď"], routeREFUSED: ["REFUSED: not a shopping question", "REFUSED: nejde o nákupnú otázku"],
   flagged: ["The AI answer did not pass the output check, so the template answered.", "AI odpoveď neprešla kontrolou výstupu, preto odpovedala šablóna."],
@@ -256,8 +257,9 @@ async function viewCatalog() {
     let items = (await api("GET", "/products?" + p)).filter((x) => (!f.brand || x.brand === f.brand) && passes(x));
     if (f.sort === "rating") items.sort((x, y) => ((y.specs || {}).rating || 0) - ((x.specs || {}).rating || 0));
     if (f.sort === "ram") items.sort((x, y) => ((y.specs || {}).ram_gb || 0) - ((x.specs || {}).ram_gb || 0));
+    const sum = $("#adv-sum"); if (!sum) return;                        // the shopper has already left the catalogue: do not touch the next page
     const nAct = Object.values(A).filter((v) => v !== "" && v !== false).length;
-    $("#adv-sum").textContent = t("moreFilters") + (nAct ? " · " + t("activeFilters", nAct) : "");
+    sum.textContent = t("moreFilters") + (nAct ? " · " + t("activeFilters", nAct) : "");
     count.textContent = t("results", items.length);
     grid.replaceChildren(...(items.length ? items.map(card) : [h("p", { class: "muted" }, t("none"))]));
     renderBar();
@@ -380,7 +382,7 @@ async function viewDetail(id) {
       h("div", { class: "q" }, t("you") + ": " + (x.q || t("explainQ"))), h("div", { class: "a" }, x.res.answer),
       h("div", { class: "row" },
         h("span", { class: "chip" }, h("b", {}, t("route")), h("span", {}, t("route" + x.res.route))),
-        h("span", { class: "chip" }, h("b", {}, t("model")), h("span", {}, x.res.model || t("noModel"))),
+        h("span", { class: "chip" }, h("b", {}, t("model")), h("span", { class: x.res.model === "local:stand-in" ? "stand-in" : "" }, x.res.model === "local:stand-in" ? `${x.res.model}: ${t("standIn")}` : (x.res.model || t("noModel")))),
         h("span", { class: "chip" }, h("b", {}, t("energyMode")), h("span", { class: "badge " + x.res.mode }, x.res.mode))),
       x.res.flagged ? h("div", { class: "muted" }, t("flagged")) : "",
       h("div", { class: "muted" }, [x.res.label, x.res.notice].filter(Boolean).map(tr).join(" · "))]));

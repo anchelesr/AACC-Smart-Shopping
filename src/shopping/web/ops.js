@@ -217,13 +217,15 @@ function assistantCard(carbon) {
   const modes = ["GREEN", "AMBER", "RED"], count = (m, r) => (carbon.router.find((x) => x.mode === m && x.route === r) || { count: 0 }).count;
   const j = carbon.jobs;
   return card(T("AI assistant and energy use", "AI asistent a spotreba energie"),
-    h("p", { class: "muted" }, T("How the assistant answered in each mode. A fixed text calls no AI model, so it uses no extra energy.", "Ako asistent odpovedal v jednotlivých režimoch. Pevný text nevolá AI model, takže nespotrebuje energiu navyše.")),
+    h("p", { class: "muted" }, T("How the assistant answered in each mode. A fixed text calls no AI model, so it has no model energy; the small overhead of the API that serves the answer is still counted.", "Ako asistent odpovedal v jednotlivých režimoch. Pevný text nevolá AI model, takže nemá energiu modelu; malá réžia API, ktoré odpoveď doručí, sa stále počíta.")),
     table([T("Mode", "Režim"), ...Object.keys(ROUTES).map((r) => ROUTES[r]())],
       modes.map((m) => h("tr", {}, h("td", {}, h("span", { class: "badge " + m }, m)), Object.keys(ROUTES).map((r) => h("td", { class: "num" }, count(m, r)))))),
+    h("div", { class: "row", id: "models-used" }, ...(carbon.models || []).filter((x) => x.model !== "none").map((x) => h("span", { class: "chip" }, h("b", {}, x.model === "local:stand-in" ? "local:stand-in" : x.model),
+      h("span", { class: x.model === "local:stand-in" ? "stand-in" : "" }, x.model === "local:stand-in" ? T("stand-in (template, not a language model)", "náhradný model (šablóna, nie jazykový model)") : T("language model", "jazykový model")), h("span", {}, ` ${x.count}`)))),
     h("p", { class: "muted" }, T("Estimated per answer, average by mode:", "Odhad na odpoveď, priemer podľa režimu:")),
-    table([T("Mode", "Režim"), h("span", {}, T("gCO2e ", "gCO2e "), est()), h("span", {}, T("SCI gCO2e ", "SCI gCO2e "), est()), h("span", {}, T("cost EUR ", "cena EUR "), est())],
+    table([T("Mode", "Režim"), h("span", {}, T("model gCO2e ", "model gCO2e "), est()), h("span", {}, T("API gCO2e ", "API gCO2e "), est()), h("span", {}, T("SCI gCO2e (model + API + M) ", "SCI gCO2e (model + API + M) "), est()), h("span", {}, T("cost EUR ", "cena EUR "), est())],
       modes.map((m) => { const a = carbon.answers_by_mode[m]; return h("tr", {}, h("td", {}, h("span", { class: "badge " + m }, m)),
-        h("td", { class: "num" }, a ? sci(a.average_gco2e) : "–"), h("td", { class: "num answer-sci", "data-mode": m }, a ? sci(a.average_sci_gco2e) : "–"), h("td", { class: "num answer-cost", "data-mode": m }, a ? sci(a.average_cost_eur) : "–")); })),
+        h("td", { class: "num answer-model", "data-mode": m }, a ? sci(a.average_model_gco2e ?? a.average_gco2e) : "–"), h("td", { class: "num answer-api", "data-mode": m }, a ? sci(a.average_api_gco2e) : "–"), h("td", { class: "num answer-sci", "data-mode": m }, a ? sci(a.average_sci_gco2e) : "–"), h("td", { class: "num answer-cost", "data-mode": m }, a ? sci(a.average_cost_eur) : "–")); })),
     h("div", { class: "row" }, h("span", { class: "chip" }, h("b", {}, T("Forecast jobs run", "Spustené predpovede")), h("span", {}, j.n)),
       h("span", { class: "chip" }, h("b", {}, T("Energy of jobs (kWh)", "Energia úloh (kWh)")), h("span", { id: "est-kwh" }, sci(j.total_kwh))),
       h("span", { class: "chip" }, h("b", {}, T("Emissions of jobs (gCO2e)", "Emisie úloh (gCO2e)")), h("span", {}, sci(j.total_gco2e)), est()),

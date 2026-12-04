@@ -181,3 +181,28 @@ def test_overlays_build_with_kustomize(overlay):
     assert out.returncode == 0, out.stderr
     kinds = [d["kind"] for d in yaml.safe_load_all(out.stdout) if d]
     assert kinds.count("Deployment") >= 3 and "ClusterRoleBinding" in kinds
+
+
+def test_mode_is_read_from_the_controller_only_and_scraped_every_five_seconds():
+    """4 Dec 2026: 6 s after the switch back to GREEN `max by (mode) (shopping_operating_mode)` still returned RED, because the pods are
+    scraped at different moments (10 s interval). The tile, the mode-over-time panel and the alert read the controller pod only; the scrape is 5 s."""
+    cfg = yaml.safe_load((K8S / "monitoring" / "prometheus.yml").read_text())
+    job = cfg["scrape_configs"][0]
+    assert job["scrape_interval"] == "5s" and float(job["scrape_timeout"].rstrip("s")) < 5
+    assert any(r.get("target_label") == "role" and r["source_labels"] == ["__meta_kubernetes_pod_label_shopping_role"] for r in job["relabel_configs"])
+    import json as _json
+    dash = _json.loads((K8S / "monitoring" / "dashboards" / "shopping.json").read_text())
+    for p in dash["panels"]:
+        for t in p["targets"]:
+            if "shopping_operating_mode" in t["expr"] and "age" not in t["expr"]:
+                assert 'role="controller"' in t["expr"], (p["title"], t["expr"])
+    assert {p["id"] for p in dash["panels"] if any("shopping_operating_mode{" in t["expr"] or "(shopping_operating_mode" in t["expr"] for t in p["targets"])} == {1, 7}
+    rules = yaml.safe_load((K8S / "monitoring" / "rules.yml").read_text())
+    red = next(r for g in rules["groups"] for r in g["rules"] if r["alert"] == "EnergyModeRed")
+    assert 'role="controller"' in red["expr"]
+
+
+def test_record_demo_repeats_the_mode_query_until_one_mode_is_returned():
+    text = (ROOT / "scripts" / "record-demo.sh").read_text()
+    assert "max by (mode) (shopping_operating_mode == 1)" in text and "-le 90" in text and "SETTLE_S" in text
+    assert "settled after $SETTLE_S s" in text and "check SKIP \"Prometheus shows one current mode" in text

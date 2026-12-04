@@ -1,0 +1,10 @@
+# Optional in-cluster load Job (see load-job.yaml). Same image as the kind overlay (built locally, loaded into kind).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: shopping
+resources:
+  - load-job.yaml
+images:
+  - name: ghcr.io/anchelesr/aacc-smart-shopping
+    newName: shopping
+    newTag: dev

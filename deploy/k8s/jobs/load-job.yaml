@@ -1,0 +1,41 @@
+# In-cluster load for the SLO and autoscaling demo. NOT part of the base: it is applied only on request
+# (scripts/record-demo.sh --load-in-cluster, or: kubectl apply -k deploy/k8s/jobs).
+#
+# Why a Job: scripts/load.py run on a laptop goes through `kubectl port-forward`, which pins every request to ONE API pod, so a new
+# replica added by the autoscaler never serves anything. This Job sends the requests to the Service `shopping-api`, which spreads them
+# over all ready replicas; the result lists the requests per pod (X-Served-By).
+#
+# Defaults: 40 requests/s for 180 s, the rate rising during the first 30 s. Reason: 40 requests/s is twice the rate of NFR-01 (20/s), so the
+# CPU of one API pod (request 50m, HPA target 70 % = 35m) is exceeded; the HPA samples every 15 s and needs a stabilised reading, so the
+# load must last long enough (3 min) for a second replica to start (about 1 min) and to take part. Change them with the environment variables.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: shopping-load
+  labels: {app.kubernetes.io/name: shopping-load, app.kubernetes.io/part-of: shopping}
+spec:
+  backoffLimit: 0                       # a failed SLO verdict (exit code 1) is a result, not an error to retry
+  activeDeadlineSeconds: 600
+  ttlSecondsAfterFinished: 900          # cleaned up by itself; the log is read before that (record-demo.sh)
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: shopping-load, app.kubernetes.io/part-of: shopping}
+    spec:
+      restartPolicy: Never
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
+      # stays on the standard pool and keeps running when the Placement Controller blocks the eco pool: the load must not move
+      nodeSelector: {energy-pool: standard}
+      tolerations:
+        - {key: energy-role, operator: Exists, effect: NoExecute}
+      containers:
+        - name: load
+          image: ghcr.io/anchelesr/aacc-smart-shopping:latest        # the kustomization maps it to the same image as the application (shopping:dev on kind)
+          command: ["sh", "-c", "exec python /app/scripts/load.py --base \"$LOAD_BASE\" --rps \"$LOAD_RPS\" --duration \"$LOAD_SECONDS\" --ramp \"$LOAD_RAMP\" --label \"$LOAD_LABEL\""]
+          env:
+            - {name: LOAD_BASE, value: "http://shopping-api"}        # the Service listens on port 80 (deploy/k8s/base/api.yaml)
+            - {name: LOAD_RPS, value: "40"}
+            - {name: LOAD_SECONDS, value: "180"}
+            - {name: LOAD_RAMP, value: "30"}
+            - {name: LOAD_LABEL, value: "RED, in cluster"}
+          resources: {requests: {cpu: 100m, memory: 64Mi}, limits: {cpu: 500m, memory: 256Mi}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}

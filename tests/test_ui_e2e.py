@@ -140,6 +140,7 @@ def test_shopper_scenario_in_green_and_red(server):
     page.wait_for_selector(".chat .a")
     chips = page.inner_text(".chat")
     assert "SMALL" in chips and "local:" in chips and "GREEN" in chips
+    assert "local:stand-in: stand-in (template, not a language model)" in chips          # the stand-in is never presented as a language model
 
     # 5. price watch: target price, in-app alert, mark as read
     page.fill("#d-target", "2000"); page.click("button:has-text('Save watch')")
@@ -296,3 +297,33 @@ def test_ops_scenarios_can_be_played_and_stopped(server):
     expect(page.locator("#sim-state")).to_contain_text("520", timeout=10000)
     page.click("#sc-stop"); expect(page.locator("#sc-status")).to_contain_text("Scenario stopped"); expect(page.locator("#sc-run")).to_be_enabled()
     page.click("#c-clear")
+
+
+def test_stand_in_is_labelled_on_the_ops_page_in_both_languages_and_in_the_metrics(server):
+    from playwright.sync_api import expect
+    base, browser, set_mode, call = server
+    set_mode("GREEN")
+    call("POST", "/assistant/ask", {"productId": "lap-001", "question": "Is this a good price?", "sessionId": "standin-1"})
+    page = browser.new_context(viewport={"width": 1300, "height": 900}, locale="en-GB").new_page()
+    page.goto(base + "/ops.html"); page.fill("#token", TOKEN); page.click("button:has-text('Sign in')")
+    expect(page.locator("#models-used")).to_contain_text("local:stand-in", timeout=10000)
+    expect(page.locator("#models-used")).to_contain_text("stand-in (template, not a language model)")
+    page.click("#lang button[data-lang='sk']") if page.locator("#lang button[data-lang='sk']").count() else None
+    expect(page.locator("#models-used")).to_contain_text("náhradný model (šablóna, nie jazykový model)", timeout=10000)
+    req = urllib.request.Request(base + "/metrics", headers={"Authorization": "Bearer " + TOKEN})
+    text = urllib.request.urlopen(req, timeout=30).read().decode()
+    assert "stand-in (template, not a language model)" in text and 'model="local:stand-in"' in text
+
+
+def test_leaving_the_catalogue_while_it_filters_shows_no_error_toast(server):
+    """Seen in the screenshots of 4 Dec 2026: changing a filter and opening a laptop at once left 'Cannot set properties of null' in a toast."""
+    base, browser, set_mode, call = server
+    page = browser.new_context(viewport={"width": 1100, "height": 800}, locale="en-GB").new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(base + "/#/"); page.wait_for_selector(".grid .card")
+    page.select_option("#f-brand", "Acme"); page.fill("#f-max", "1300"); page.select_option("#f-sort", "price_desc")
+    page.goto(base + "/#/laptop/lap-001"); page.wait_for_selector(".chart"); page.fill("#d-budget", "700"); page.press("#d-budget", "Tab"); page.wait_for_timeout(800)
+    assert page.locator("#toast:visible").count() == 0, page.inner_text("#toast")
+    page.click("button:has-text('Explain the recommendation')"); page.wait_for_selector(".chat .a"); page.wait_for_timeout(500)
+    assert page.locator("#toast:visible").count() == 0 and errors == []

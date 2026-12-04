@@ -5,6 +5,10 @@ rule_files:
   - /etc/prometheus/rules.yml
 scrape_configs:
   - job_name: shopping
+    # 5 s (the global default is 10 s): the demo switches the mode within seconds, and with two pods scraped at different moments a 10 s
+    # interval can show the old mode on one pod and the new one on another for a while (observed on 4 Dec 2026, see docs/observability.md)
+    scrape_interval: 5s
+    scrape_timeout: 4s
     metrics_path: /metrics
     authorization:
       type: Bearer

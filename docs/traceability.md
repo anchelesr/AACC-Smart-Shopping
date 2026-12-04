@@ -77,7 +77,7 @@ The full chain is stakeholder (S-nn, see the [specification](project-specificati
 | FR-20 Drift and live quality | S-02, S-03 | V-12 | `data_drift_score`, `forecast_abs_error` |
 | FR-21 Value- and cost-aware routing | S-02, S-04, S-01 | V-18 | `router_decisions_total`, `router_value_score`, `assistant_estimated_cost_eur_total`, `assistant_estimated_gco2e_total` |
 | FR-22 Budget and brand constraints | S-01, S-04 | V-25 | none at runtime (rule tests, V-25) |
-| NFR-01 Performance | S-01 | V-05 | `http_request_duration_seconds` (bucket 2.0 s = the SLO limit; SLO line on the p95 panel; the `_count` by status class feeds the error-rate panel); load: `scripts/load.py`, local run [slo-local-2026-12-04.txt](evidence/slo-local-2026-12-04.txt) |
+| NFR-01 Performance | S-01 | V-05 | `http_request_duration_seconds` (bucket 2.0 s = the SLO limit; SLO line on the p95 panel; the `_count` by status class feeds the error-rate panel); load: `scripts/load.py`, in-cluster Job `deploy/k8s/jobs` ([run on kind 4 Dec 2026](evidence/demo-2026-12-04-193149.txt)), local run [slo-local-2026-12-04.txt](evidence/slo-local-2026-12-04.txt) |
 | NFR-02 Freshness | S-01 | V-08 | `forecast_age_seconds` |
 | NFR-03 Deadline | S-01, S-02 | V-08 | `forecast_jobs_total` (decision = deadline) |
 | NFR-04 Fault tolerance | S-01, S-02 | V-19 | `assistant_calls_total` (route), readiness probe |

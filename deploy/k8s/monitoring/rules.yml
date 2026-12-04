@@ -2,7 +2,7 @@ groups:
   - name: shopping-energy-adaptation
     rules:
       - alert: EnergyModeRed
-        expr: max(shopping_operating_mode{mode="RED"}) == 1
+        expr: max(shopping_operating_mode{mode="RED",role="controller"}) == 1
         for: 1m
         labels: {severity: info}
         annotations: {summary: "Operating mode RED: non-urgent work waits and the assistant answers from templates"}

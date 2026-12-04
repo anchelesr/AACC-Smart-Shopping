@@ -17,7 +17,7 @@
    "id": 1,
    "type": "stat",
    "title": "Operating mode",
-   "description": "The mode the Policy Engine decided on from the energy signals.",
+   "description": "The mode the Policy Engine decided on from the energy signals. Read from the controller pod only (the one that decides the mode): the API and worker pods are scraped at other moments, so mixing all pods could show the old and the new mode at the same time for a few seconds.",
    "datasource": {
     "type": "prometheus",
     "uid": "prometheus"
@@ -34,7 +34,7 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "max(shopping_operating_mode{mode=\"AMBER\"}) + 2 * max(shopping_operating_mode{mode=\"RED\"})",
+     "expr": "max(shopping_operating_mode{mode=\"AMBER\",role=\"controller\"}) + 2 * max(shopping_operating_mode{mode=\"RED\",role=\"controller\"})",
      "legendFormat": "mode",
      "refId": "A",
      "instant": true
@@ -341,7 +341,7 @@
    "id": 7,
    "type": "timeseries",
    "title": "Operating mode over time",
-   "description": "1 = active. Shows each mode change and its timing (hysteresis and dwell time prevent flapping).",
+   "description": "1 = active. Shows each mode change and its timing (hysteresis and dwell time prevent flapping). Read from the controller pod only (the one that decides the mode): the API and worker pods are scraped at other moments, so mixing all pods could show the old and the new mode at the same time for a few seconds.",
    "datasource": {
     "type": "prometheus",
     "uid": "prometheus"
@@ -358,7 +358,7 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "max by (mode) (shopping_operating_mode)",
+     "expr": "max by (mode) (shopping_operating_mode{role=\"controller\"})",
      "legendFormat": "{{mode}}",
      "refId": "A"
     }
@@ -1108,6 +1108,40 @@
      },
      "expr": "max(shopping_sci_estimated_embodied_gco2e_per_second)",
      "legendFormat": "M per second",
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "options": {}
+  },
+  {
+   "id": 27,
+   "type": "timeseries",
+   "title": "ESTIMATE: gCO2e per answer by mode, split model / API overhead",
+   "description": "Average ESTIMATED gCO2e of one assistant answer by mode, split into the model component (tokens x Wh per token x intensity; 0 for template, cache and refusal) and the API component (P_api x answer duration x CPU share x intensity, added to every answer). In RED the saving comes mainly from not calling a model, not from zero consumption. An estimate, not a measurement.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 57,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max by (mode, component) (shopping_assistant_estimated_gco2e_by_component_total) / on (mode) group_left max by (mode) (shopping_assistant_estimated_sci_gco2e_per_answer_count)",
+     "legendFormat": "{{mode}} / {{component}}",
      "refId": "A"
     }
    ],

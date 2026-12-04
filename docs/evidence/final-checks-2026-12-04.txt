@@ -1,5 +1,5 @@
-Final checks of branch slo-sci-cost-hpa, commit 61fe8ad
-date (UTC): 2026-12-04T14:50:03Z
+Final checks of branch fix-audit-1204, commit cbcd405
+date (UTC): 2026-12-04T18:03:57Z
 Note: the energy signal, prices and emissions are simulated and estimated, not measured.
 
 ### $ python3 --version
@@ -7,17 +7,17 @@ Python 3.13.18
 [exit code: 0]
 
 ### $ set -o pipefail; env -u SHOPPING_TEST_POSTGRES python3 -m pytest -q 2>&1 | tail -4   # SQLite
-........................................................................ [ 69%]
-.........................................s.............................. [ 92%]
-.......................                                                  [100%]
-307 passed, 4 skipped in 21.13s
+........................................................................ [ 65%]
+.....................................................s.................. [ 87%]
+..........................................                               [100%]
+326 passed, 4 skipped in 24.90s
 [exit code: 0]
 
 ### $ set -o pipefail; python3 -m pytest -q 2>&1 | tail -4   # with SHOPPING_TEST_POSTGRES set (PostgreSQL 16)
-........................................................................ [ 66%]
-........................................................................ [ 83%]
-........................................................................ [100%]
-429 passed, 3 skipped in 117.26s (0:01:57)
+........................................................................ [ 79%]
+........................................................................ [ 95%]
+.....................                                                    [100%]
+450 passed, 3 skipped in 121.21s (0:02:01)
 [exit code: 0]
 
 ### $ kustomize build deploy/k8s/base | kubeconform -strict -summary -kubernetes-version 1.31.0
@@ -40,6 +40,10 @@ Summary: 10 resources found parsing stdin - Valid: 10, Invalid: 0, Errors: 0, Sk
 Summary: 9 resources found parsing stdin - Valid: 9, Invalid: 0, Errors: 0, Skipped: 0
 [exit code: 0]
 
+### $ kustomize build deploy/k8s/jobs | kubeconform -strict -summary -kubernetes-version 1.31.0
+Summary: 1 resource found parsing stdin - Valid: 1, Invalid: 0, Errors: 0, Skipped: 0
+[exit code: 0]
+
 ### $ promtool check rules deploy/k8s/monitoring/rules.yml
 Checking deploy/k8s/monitoring/rules.yml
   SUCCESS: 10 rules found
@@ -47,11 +51,11 @@ Checking deploy/k8s/monitoring/rules.yml
 [exit code: 0]
 
 ### $ t=$(mktemp -d) && cp deploy/k8s/monitoring/rules.yml $t/rules.yml && echo dummy > $t/token && sed -e "s#/etc/prometheus/rules.yml#$t/rules.yml#" -e "s#/etc/prometheus-secret/token#$t/token#" deploy/k8s/monitoring/prometheus.yml > $t/prometheus.yml && promtool check config $t/prometheus.yml   # the token file is a dummy: only the syntax is checked
-Checking /tmp/tmp.YCddhBeC0v/prometheus.yml
+Checking /tmp/tmp.QMCLMj3CjK/prometheus.yml
   SUCCESS: 1 rule files found
- SUCCESS: /tmp/tmp.YCddhBeC0v/prometheus.yml is valid prometheus config file syntax
+ SUCCESS: /tmp/tmp.QMCLMj3CjK/prometheus.yml is valid prometheus config file syntax
 
-Checking /tmp/tmp.YCddhBeC0v/rules.yml
+Checking /tmp/tmp.QMCLMj3CjK/rules.yml
   SUCCESS: 10 rules found
 
 [exit code: 0]

@@ -213,12 +213,19 @@ def render(app, http: Optional[Histogram] = None) -> str:
               [({}, cfg.embodied_g_per_second)])
         x.histogram("shopping_forecast_job_estimated_sci_gco2e", "ESTIMATED SCI per forecast job in gCO2e (R = one job): (E x I + M) per job, M shared by run time.",
                     JOB_SCI_BUCKETS, {(): [u["sci_gco2e"] for u in jobs_u]})
-        x.histogram("shopping_assistant_estimated_sci_gco2e_per_answer", "ESTIMATED SCI per assistant answer in gCO2e (R = one answer): (E x I + M) per answer, M shared by run time.",
+        x.histogram("shopping_assistant_estimated_sci_gco2e_per_answer", "ESTIMATED SCI per assistant answer in gCO2e (R = one answer): (E x I + M) per answer with E = model + API overhead, M shared by run time.",
                     ANSWER_SCI_BUCKETS, {(("mode", m),): [u["sci_gco2e"] for u in v] for m, v in sorted(answers_u.items())})
         x.add("shopping_job_estimated_electricity_cost_eur_total", "counter", "ESTIMATED electricity cost of forecast jobs in EUR (estimated kWh x simulated price at the start of each job).",
               [({}, sum(u["cost_eur"] for u in jobs_u if u["cost_eur"] is not None))])
         x.histogram("shopping_assistant_estimated_electricity_cost_eur_per_answer", "ESTIMATED electricity cost per assistant answer in EUR (estimated kWh x simulated price); not the fee of an external model.",
                     ANSWER_COST_BUCKETS, {(("mode", m),): [u["cost_eur"] for u in v if u["cost_eur"] is not None] for m, v in sorted(answers_u.items())})
+        comp = lambda field: [({"mode": m, "component": c}, sum(u[field.format(c=c)] for u in v if u[field.format(c=c)] is not None)) for m, v in sorted(answers_u.items()) for c in ("model", "api")]
+        x.add("shopping_assistant_estimated_energy_kwh_by_component_total", "counter",
+              "ESTIMATED energy of assistant answers by component: model (tokens x Wh per token, 0 without a model) and api (API overhead: P_api x duration x CPU share).", comp("kwh_{c}"))
+        x.add("shopping_assistant_estimated_gco2e_by_component_total", "counter",
+              "ESTIMATED gCO2e of assistant answers by component: model and api (the API overhead is added to every answer, also those without a model).", comp("gco2e_{c}"))
+        x.add("shopping_assistant_estimated_cost_eur_by_component_total", "counter",
+              "ESTIMATED electricity cost of assistant answers in EUR by component: model and api.", comp("cost_{c}_eur"))
         idle = getattr(app, "idle", None)
         if idle is not None:
             watts = idle.update(now, sci.ready_nodes_by_pool(app.db))
@@ -235,11 +242,11 @@ def render(app, http: Optional[Histogram] = None) -> str:
         x.add("shopping_assistant_estimated_energy_wh_total", "counter", "ESTIMATED energy of assistant answers.", [({}, t[1])])
         x.add("shopping_assistant_estimated_emissions_gco2e_total", "counter", "ESTIMATED emissions of assistant answers.", [({}, t[2])])
         x.add("shopping_assistant_estimated_cost_eur_total", "counter", "ESTIMATED cost of assistant answers.", [({}, t[3])])
-        x.histogram("shopping_assistant_estimated_gco2e_per_answer", "ESTIMATED gCO2e per assistant answer (functional unit: one answer; location-based intensity of the signal).",
+        x.histogram("shopping_assistant_estimated_gco2e_per_answer", "ESTIMATED gCO2e per assistant answer, MODEL component only (functional unit: one answer; tokens x Wh x intensity; 0 without a model). The API overhead is in shopping_assistant_estimated_gco2e_by_component_total and in the SCI histogram.",
                     ANSWER_GCO2E_BUCKETS, {(("mode", m),): v for m, v in sorted(answer_gco2e_values(app.db).items())})
         x.add("shopping_assistant_flagged_total", "counter", "Answers sent to the review queue.", [({}, t[4])])
         x.add("shopping_review_queue_pending", "gauge", "Review items without a decision.", [({}, one("SELECT COUNT(*) FROM review_queue WHERE decision IS NULL")[0])])
-        x.add("shopping_assistant_by_model_total", "counter", "Assistant answers by model (shows the model exchange).",
+        x.add("shopping_assistant_by_model_total", "counter", "Assistant answers by model (shows the model exchange). model=\"local:stand-in\" is a stand-in (template, not a language model); real language models appear only with --with-ollama or an external model.",
               [({"model": r[0] or "none", "mode": r[1] or "none"}, r[2]) for r in rows("SELECT model, mode, COUNT(*) FROM traces GROUP BY model, mode")])
         b = one("SELECT tokens_used, large_used FROM token_budget WHERE day=?", now.date().isoformat())
         x.add("shopping_token_budget_used_today", "gauge", "Tokens used today (total, large model).", [({"kind": "total"}, b[0] if b else 0), ({"kind": "large"}, b[1] if b else 0)])

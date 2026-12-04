@@ -13,6 +13,8 @@ RUN grep -v '^pytest' requirements.txt > runtime-requirements.txt \
  && rm runtime-requirements.txt
 
 COPY src ./src
+# the load generator (standard library only, a few KB) is used by the in-cluster load Job (deploy/k8s/jobs); no tests or other scripts are copied
+COPY scripts/load.py ./scripts/load.py
 
 # non-root user; the application writes nothing to disk (state lives in PostgreSQL)
 RUN useradd --system --uid 10001 --no-create-home shopping
