@@ -70,7 +70,7 @@ def test_history_errors(demo):
 
 def test_seeded_events_are_listed_and_marked_simulated_with_a_ram_dependent_effect(demo):
     c, _, _ = demo
-    assert {e["code"] for e in c.call("GET", "/price-events")[1]} >= {"datacenter-buildout", "spring-sale", "new-generation", "ssd-nand-surge"}
+    assert {e["code"] for e in c.call("GET", "/price-events")[1]} >= {"datacenter-buildout", "spring-sale", "new-generation", "ssd-nand-surge", "delta-brand-hype"}
     assert all(e["simulated"] for e in c.call("GET", "/price-events")[1])
     big = {e["code"]: e for e in c.call("GET", "/products/lap-004/history?range=1y")[1]["events"]}["datacenter-buildout"]
     small = {e["code"]: e for e in c.call("GET", "/products/lap-003/history?range=1y")[1]["events"]}["datacenter-buildout"]
@@ -91,6 +91,9 @@ def test_operator_event_requires_the_token_and_validates_input(demo):
     assert c.call("POST", "/ops/price-events", {"code": "nope"}, OPS)[0] == 400
     assert c.call("POST", "/ops/price-events", {"code": "sale", "strength": 9}, OPS)[0] == 400
     assert c.call("POST", "/ops/price-events", {"code": "datacenter-buildout", "strength": 0}, OPS)[0] == 400
+    code, body, _ = c.call("GET", "/ops/price-event-presets", None, OPS)
+    assert code == 200 and {p["code"] for p in body["presets"]} == {"datacenter-buildout", "brand-hype", "ssd-surge", "sale", "supply-recovery"} and "Delta" in body["brands"]
+    assert all(p["desc_en"] and p["desc_sk"] and p["title_sk"] for p in body["presets"])
 
 
 def test_operator_event_moves_prices_in_proportion_to_ram_and_shows_in_the_history(demo):
@@ -98,14 +101,53 @@ def test_operator_event_moves_prices_in_proportion_to_ram_and_shows_in_the_histo
     before = {p["id"]: p["best_offer"]["price"] for p in c.call("GET", "/products")[1]}
     clock.advance(minutes=10)
     code, res, _ = c.call("POST", "/ops/price-events", {"code": "datacenter-buildout"}, OPS)
-    assert code == 200 and res["simulated"] is True and res["imported"]["status"] == "ok" and res["imported"]["inserted"] == 18
+    assert code == 200 and res["simulated"] is True and res["imported"]["status"] == "ok" and res["desc_en"] and res["desc_sk"] and res["imported"]["inserted"] == 54
     after = {p["id"]: p["best_offer"]["price"] for p in c.call("GET", "/products")[1]}
     rise = {k: after[k] / before[k] - 1 for k in before}
-    assert rise["lap-004"] == pytest.approx(0.192, abs=0.002) and rise["lap-003"] == pytest.approx(0.024, abs=0.002) and rise["lap-002"] == pytest.approx(0.096, abs=0.002)
+    # a quarter of the full effect (0.3 % per GB of RAM) is applied at once, the rest follows over the coming months
+    assert rise["lap-004"] == pytest.approx(0.048, abs=0.002) and rise["lap-003"] == pytest.approx(0.006, abs=0.002) and rise["lap-002"] == pytest.approx(0.024, abs=0.002)
     h = c.call("GET", "/products/lap-004/history?range=7d")[1]
-    assert h["points"][-1]["price"] == pytest.approx(after["lap-004"]) and h["stats"]["change_pct"] > 15
+    assert h["points"][-1]["price"] == pytest.approx(after["lap-004"]) and h["stats"]["change_pct"] > 2
     assert any(e["source"] == "operator" for e in h["events"]) and any(e["source"] == "operator" for e in c.call("GET", "/price-events")[1])
     assert any(a["action"] == "price-event" for a in c.call("GET", "/ops/audit", None, OPS)[1])
+
+
+def test_operator_event_has_an_outlook_for_a_week_a_month_and_half_a_year(demo):
+    c, _, clock = demo
+    assert c.call("GET", "/products/lap-004/outlook")[1]["active"] is False          # nothing in progress before the event
+    clock.advance(minutes=10)
+    res = c.call("POST", "/ops/price-events", {"code": "datacenter-buildout"}, OPS)[1]
+    row = {r["laptop_id"]: r for r in res["projection"]}["lap-004"]
+    assert row["now_pct"] == pytest.approx(4.8) and row["week_pct"] < row["month_pct"] < row["half_year_pct"] == pytest.approx(19.2)
+    o = c.call("GET", "/products/lap-004/outlook")[1]
+    assert o["active"] is True and o["simulated"] is True and [h["key"] for h in o["horizons"]] == ["week", "month", "half_year"]
+    assert 0 < o["horizons"][0]["change_pct"] < o["horizons"][1]["change_pct"] < o["horizons"][2]["change_pct"] and o["horizons"][2]["price"] > o["price_now"]
+    assert any(e["code"] == "datacenter-buildout" and e["desc_en"] for e in o["events"])
+    small = c.call("GET", "/products/lap-003/outlook")[1]["horizons"][2]["change_pct"]
+    assert small < o["horizons"][2]["change_pct"] / 4                                 # an 8 GB laptop is hit much less than a 64 GB one
+
+
+def test_brand_event_raises_one_brand_and_lowers_the_others_a_little(demo):
+    c, _, clock = demo
+    before = {p["id"]: p["best_offer"]["price"] for p in c.call("GET", "/products")[1]}
+    assert c.call("POST", "/ops/price-events", {"code": "brand-hype", "brand": "Nope"}, OPS)[0] == 400
+    clock.advance(minutes=10)
+    code, res, _ = c.call("POST", "/ops/price-events", {"code": "brand-hype", "brand": "Delta"}, OPS)
+    assert code == 200 and res["brand"] == "Delta"
+    after = {p["id"]: p["best_offer"]["price"] for p in c.call("GET", "/products")[1]}
+    brand = {p["id"]: p["brand"] for p in c.call("GET", "/products")[1]}
+    assert all(after[k] > before[k] for k in before if brand[k] == "Delta") and all(after[k] < before[k] for k in before if brand[k] != "Delta")
+    rows = {r["laptop_id"]: r for r in res["projection"]}
+    assert rows["lap-013"]["peak_pct"] == pytest.approx(10.0) and rows["lap-001"]["peak_pct"] == pytest.approx(-3.0)
+    assert rows["lap-013"]["now_pct"] < rows["lap-013"]["week_pct"] < rows["lap-013"]["month_pct"] < rows["lap-013"]["half_year_pct"]
+    assert c.call("GET", "/products/lap-001/outlook")[1]["horizons"][2]["change_pct"] < 0 < c.call("GET", "/products/lap-013/outlook")[1]["horizons"][2]["change_pct"]
+
+
+def test_catalogue_has_eighteen_models_of_five_brands_with_specifications(demo):
+    c, _, _ = demo
+    items = c.call("GET", "/products")[1]
+    assert len(items) == 18 and {p["brand"] for p in items} == {"Acme", "Beta", "Gamma", "Delta", "Epsilon"} and all(p["specs"] and p["best_offer"] for p in items)
+    assert {p["specs"]["ram_gb"] for p in items} == {8, 16, 32, 64} and any(p["specs"]["gpu_type"] == "dedicated" for p in items) and any(p["specs"]["os"] == "DeltaOS" for p in items)
 
 
 def test_operator_sale_lowers_every_price(demo):

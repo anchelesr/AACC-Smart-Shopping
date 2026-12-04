@@ -51,9 +51,10 @@ def build(demo: bool, seed: bool = False) -> Application:
         ensure_topics(os.environ["KAFKA_BOOTSTRAP"])
         bus = KafkaBus(os.environ["KAFKA_BOOTSTRAP"])
     token = os.environ.get("SHOPPING_OPS_TOKEN") or ("demo-ops-token" if demo else None)
-    initial = Policy(**json.loads(os.environ["SHOPPING_INITIAL_POLICY"])).validate() if os.environ.get("SHOPPING_INITIAL_POLICY") else None
+    initial = Policy(**json.loads(os.environ["SHOPPING_INITIAL_POLICY"])).validate() if os.environ.get("SHOPPING_INITIAL_POLICY") else (
+        Policy(dwell_minutes=0, consecutive=1).validate() if demo else None)         # demonstration: a mode change takes effect at the next control step
     app = Application(os.environ.get("SHOPPING_DATABASE_URL", "sqlite://:memory:"), bus=bus, ops_token=token,
-                      feed_kind=os.environ.get("SHOPPING_FEED", "simulated"), initial_policy=initial,
+                      feed_kind=os.environ.get("SHOPPING_FEED", "controlled" if demo else "simulated"), initial_policy=initial,
                       mode_cache_seconds=float(os.environ.get("SHOPPING_MODE_CACHE_SECONDS", "60")))
     if demo or seed:
         with app.lock:

@@ -10,12 +10,16 @@
 <body class="ops">
 <a class="skip" href="#ops-main" id="skip">Skip to content</a>
 <header>
-  <h1><a href="/ops.html">Smart Shopping: operator</a></h1>
-  <nav aria-label="Main"><a href="/">Shop</a></nav>
+  <h1><a href="/ops.html" id="ops-title">Smart Shopping: operator</a></h1>
+  <nav aria-label="Main"><a href="/" id="ops-shop">Shop</a></nav>
+  <div class="lang" role="group" id="lang" aria-label="Language">
+    <button type="button" data-lang="sk" aria-pressed="false">SK</button>
+    <button type="button" data-lang="en" aria-pressed="true">EN</button>
+  </div>
 </header>
 <main id="ops-main" tabindex="-1"></main>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<footer>Energy, emission and cost figures are ESTIMATES from configured factors; the energy signal is simulated unless a real feed is configured.</footer>
+<footer id="ops-foot">Energy, emission and cost figures are ESTIMATES from configured factors; the energy signal is simulated unless a real feed is configured.</footer>
 <script src="/ops.js"></script>
 </body>
 </html>

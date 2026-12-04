@@ -1,5 +1,5 @@
-Final checks of branch final-submission, commit 39faec5
-date (UTC): 2026-12-03T21:59:31Z
+Final checks of branch final-submission, commit cd3ebe2
+date (UTC): 2026-12-03T22:32:45Z
 Note: the energy signal, prices and emissions are simulated and estimated, not measured.
 
 ### $ python3 --version
@@ -7,10 +7,10 @@ Python 3.13.18
 [exit code: 0]
 
 ### $ env -u SHOPPING_TEST_POSTGRES python3 -m pytest -q 2>&1 | tail -4   # SQLite
-.....................................sss................................ [ 50%]
-........................................................................ [ 75%]
-............................s........................................    [100%]
-281 passed, 4 skipped in 16.29s
+........................................................................ [ 74%]
+..............................s......................................... [ 98%]
+...                                                                      [100%]
+287 passed, 4 skipped in 18.05s
 [exit code: 0]
 
 (PostgreSQL run skipped: SHOPPING_TEST_POSTGRES is not set)
@@ -38,11 +38,11 @@ Checking deploy/k8s/monitoring/rules.yml
 [exit code: 0]
 
 ### $ t=$(mktemp -d) && cp deploy/k8s/monitoring/rules.yml $t/rules.yml && echo dummy > $t/token && sed -e "s#/etc/prometheus/rules.yml#$t/rules.yml#" -e "s#/etc/prometheus-secret/token#$t/token#" deploy/k8s/monitoring/prometheus.yml > $t/prometheus.yml && promtool check config $t/prometheus.yml   # the token file is a dummy: only the syntax is checked
-Checking /tmp/tmp.iwIQM7IER4/prometheus.yml
+Checking /tmp/tmp.NsnwUE0CiF/prometheus.yml
   SUCCESS: 1 rule files found
- SUCCESS: /tmp/tmp.iwIQM7IER4/prometheus.yml is valid prometheus config file syntax
+ SUCCESS: /tmp/tmp.NsnwUE0CiF/prometheus.yml is valid prometheus config file syntax
 
-Checking /tmp/tmp.iwIQM7IER4/rules.yml
+Checking /tmp/tmp.NsnwUE0CiF/rules.yml
   SUCCESS: 10 rules found
 
 [exit code: 0]

@@ -91,27 +91,27 @@ def test_shopper_scenario_in_green_and_red(server):
     # 1. catalogue: search, brand, budget, sort; the energy banner is on the page
     page.goto(base + "/#/")
     page.wait_for_selector(".grid .card")
-    assert page.locator(".grid .card").count() == 6
+    assert page.locator(".grid .card").count() == 18
     assert "GREEN" in page.inner_text("#energy")
-    page.select_option("#f-brand", "Gamma"); expect(page.locator(".grid .card")).to_have_count(2)
-    page.fill("#f-max", "600"); page.press("#f-max", "Tab"); expect(page.locator(".grid .card")).to_have_count(1)
-    assert "Gamma Student 14" in page.inner_text(".grid .card")
+    page.select_option("#f-brand", "Gamma"); expect(page.locator(".grid .card")).to_have_count(4)
+    page.fill("#f-max", "600"); page.press("#f-max", "Tab"); expect(page.locator(".grid .card")).to_have_count(2)
+    assert "Gamma Student 14" in page.inner_text(".grid") and "Gamma Lite 13" in page.inner_text(".grid")
     assert "3 shops" in page.inner_text(".grid .card") and "ago" in page.inner_text(".grid .card")
-    page.select_option("#f-brand", ""); page.fill("#f-max", ""); page.press("#f-max", "Tab"); expect(page.locator(".grid .card")).to_have_count(6)
+    page.select_option("#f-brand", ""); page.fill("#f-max", ""); page.press("#f-max", "Tab"); expect(page.locator(".grid .card")).to_have_count(18)
 
     # 1b. filters on specifications (ranges and minimums), combined with the others; reset restores the full list
     page.click("#adv-sum")
-    page.select_option("#a-ram", "16"); expect(page.locator(".grid .card")).to_have_count(4)
-    page.select_option("#a-ssd", "1024"); expect(page.locator(".grid .card")).to_have_count(2)
+    page.select_option("#a-ram", "32"); expect(page.locator(".grid .card")).to_have_count(7)         # "at least": 32 and 64 GB
+    page.select_option("#a-ssd", "2048"); expect(page.locator(".grid .card")).to_have_count(3)
     page.select_option("#a-ssd", ""); page.select_option("#a-ram", "")
-    page.select_option("#a-usbMin", "5"); expect(page.locator(".grid .card")).to_have_count(1)
-    assert "Beta Creator 15" in page.inner_text(".grid .card") and "5 USB" in page.inner_text(".grid .card") and "active" in page.inner_text("#adv-sum")
-    page.select_option("#a-usbMin", ""); page.select_option("#a-gpu", "dedicated"); expect(page.locator(".grid .card")).to_have_count(2)
-    page.fill("#a-wMax", "2"); page.press("#a-wMax", "Tab"); expect(page.locator(".grid .card")).to_have_count(1)         # dedicated graphics and up to 2 kg
+    page.select_option("#a-usbMin", "5"); expect(page.locator(".grid .card")).to_have_count(3)
+    assert "Beta Creator 15" in page.inner_text(".grid") and "5 USB" in page.inner_text(".grid") and "active" in page.inner_text("#adv-sum")
+    page.select_option("#a-usbMin", ""); page.select_option("#a-gpu", "dedicated"); expect(page.locator(".grid .card")).to_have_count(6)
+    page.fill("#a-wMax", "2"); page.press("#a-wMax", "Tab"); expect(page.locator(".grid .card")).to_have_count(1)         # dedicated graphics and up to 2 kg: Acme ProBook 16
     page.fill("#a-priceMin", "1700"); page.press("#a-priceMin", "Tab"); expect(page.locator(".grid .card")).to_have_count(0)
-    page.click("#adv-reset"); expect(page.locator(".grid .card")).to_have_count(6)
+    page.click("#adv-reset"); expect(page.locator(".grid .card")).to_have_count(18)
     page.select_option("#f-sort", "ram"); expect(page.locator(".grid .card h2 >> nth=0")).to_contain_text("Beta Creator 15")
-    page.select_option("#f-sort", "price"); expect(page.locator(".grid .card")).to_have_count(6)
+    page.select_option("#f-sort", "price"); expect(page.locator(".grid .card")).to_have_count(18)
 
     # 2. detail: offers, history chart with reference, forecast with model and age, recommendation
     page.goto(base + "/#/laptop/lap-001")
@@ -153,9 +153,9 @@ def test_shopper_scenario_in_green_and_red(server):
 
     # 3. comparison: up to six laptops, price/shop/rating/advice in the cards, specifications in a table with a filter
     page.goto(base + "/#/"); page.reload(); page.wait_for_selector(".grid .card")
-    boxes = page.locator(".grid input[type=checkbox]")
-    for i in range(3):
-        boxes.nth(i).check()
+    pick = lambda i: page.locator(f".grid input[data-id='lap-00{i}']").check()
+    for i in (1, 2, 3):
+        pick(i)
     page.click("a:has-text('Compare side by side')")
     page.wait_for_selector(".compare .col")
     assert page.locator(".compare .col").count() == 3
@@ -170,9 +170,9 @@ def test_shopper_scenario_in_green_and_red(server):
     page.click("#spec-none"); expect(page.locator("#spec-table")).to_have_count(0)
     page.click("#spec-all"); expect(page.locator("#spec-table tbody tr")).to_have_count(15)
     page.go_back(); page.wait_for_selector(".grid .card")
-    for i in range(3, 6):
-        boxes.nth(i).check()
-    assert all(not boxes.nth(i).is_disabled() for i in range(6))
+    for i in (4, 5, 6):
+        pick(i)
+    assert page.locator(".grid input[data-id='lap-007']").is_disabled()               # at most six
     page.click("a:has-text('Compare side by side')")
     page.wait_for_selector(".compare .col")
     assert page.locator(".compare .col").count() == 6 and page.locator("#spec-table thead th").count() == 7
@@ -226,11 +226,38 @@ def test_ops_page_token_form_presets_and_estimates(server):
                 break
             time.sleep(0.3)
         expect(page.locator("#mode-badge")).to_have_text(mode, timeout=10000)
-    expect(page.locator("#target-pool")).to_have_text("standard", timeout=10000)
+    expect(page.locator("#target-pool")).to_have_attribute("data-pool", "standard", timeout=10000)
     expect(page.locator("main")).to_contain_text("ESTIMATE")
+    # forcing a mode by hand takes effect at once (the page runs a control step), removing it hands the decision back
+    page.select_option("#o-mode", "RED"); page.click("#o-apply")
+    expect(page.locator("#mode-badge")).to_have_text("RED", timeout=10000); expect(page.locator("main")).to_contain_text("forced by hand")
+    page.click("#o-clear"); expect(page.locator("#mode-badge")).to_have_text("GREEN", timeout=10000)
     page.click("#c-clear")
     expect(page.locator("#toast")).to_contain_text("Simulation cleared")
-    page.click("button[data-event=datacenter-buildout]")                       # simulated market event: RAM-driven price rise
+    # simulated market events: a description, the effect now and the expected change in a week, a month and half a year
+    page.click("button[data-event=datacenter-buildout]")
     expect(page.locator("#ev-result")).to_contain_text("SIMULATED event", timeout=10000)
+    assert "memory chips" in page.inner_text("#ev-result") and "In 6 months" in page.inner_text("#ev-result") and page.locator("#ev-result tbody tr").count() >= 5
+    page.select_option("#ev-brand", "Delta"); page.click("button[data-event=brand-hype]")
+    expect(page.locator("#ev-result")).to_contain_text("(Delta)", timeout=10000)
     assert "SIMULATED" in page.inner_text("#ev-list")
+    # the same page in Slovak
+    page.click("#lang button[data-lang=sk]")
+    expect(page.locator("main")).to_contain_text("Čo sa deje teraz", timeout=10000)
+    page.click("#lang button[data-lang=en]")
+    expect(page.locator("main")).to_contain_text("What is happening now", timeout=10000)
     assert errors == []
+
+
+def test_shop_operator_view_forces_and_clears_a_mode(server):
+    from playwright.sync_api import expect
+    base, browser, set_mode, call = server
+    set_mode("GREEN")
+    page = browser.new_context(viewport={"width": 1100, "height": 900}, locale="en-GB").new_page()
+    page.goto(base + "/#/ops"); page.fill("#o-token", TOKEN); page.click("button:has-text('Sign in')")
+    expect(page.locator("#op-mode")).to_have_text("GREEN")
+    page.select_option("#ov-mode", "AMBER"); page.click("#ov-apply")
+    expect(page.locator("#op-mode")).to_have_text("AMBER", timeout=10000); expect(page.locator("#op-forced")).to_contain_text("Forced by hand")
+    expect(page.locator("#energy")).to_contain_text("AMBER", timeout=10000)
+    page.click("#ov-clear"); expect(page.locator("#op-mode")).to_have_text("GREEN", timeout=10000)
+    assert page.locator("#open-live").get_attribute("href") == "/ops.html"

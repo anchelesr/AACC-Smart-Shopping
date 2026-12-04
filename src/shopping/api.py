@@ -92,6 +92,10 @@ def make_wsgi(app: Application) -> Callable:
     def history(r):
         return app.service.history(r.params["id"], r.query.get("range", "30d"))
 
+    @route("GET", "/products/{id}/outlook")
+    def outlook(r):
+        return app.service.outlook(r.params["id"])
+
     @route("GET", "/price-events")
     def price_events(r):
         return app.service.price_events()
@@ -219,6 +223,10 @@ def make_wsgi(app: Application) -> Callable:
         if kind not in ("daily", "backfill"):
             raise HttpError(400, "kind must be daily or backfill")
         return app.imports.run(r.raw(MAX_IMPORT_BODY).decode("utf-8", "replace"), fmt, r.query.get("source", "upload")[:64], kind)
+
+    @route("GET", "/ops/price-event-presets", ops=True)
+    def price_event_presets(r):
+        return {"presets": app.service.event_presets(), "brands": [x[0] for x in app.db.execute("SELECT DISTINCT brand FROM products WHERE brand IS NOT NULL ORDER BY brand")]}
 
     @route("POST", "/ops/price-events", ops=True)
     def simulate_price_event(r):

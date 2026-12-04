@@ -98,6 +98,15 @@ const L = {
   fBattery: ["Battery at least (Wh)", "Batéria aspoň (Wh)"], fRating: ["Rating at least", "Hodnotenie aspoň"], fUsb: ["USB ports at least", "USB portov aspoň"], fUsbC: ["USB-C ports at least", "USB-C portov aspoň"],
   fGpu: ["Graphics", "Grafika"], gpuAny: ["Any", "Akákoľvek"], gpuIntegrated: ["Integrated", "Integrovaná"], gpuDedicated: ["Dedicated", "Dedikovaná"], fHz: ["Refresh rate at least (Hz)", "Obnovovacia frekvencia aspoň (Hz)"],
   fOs: ["Operating system", "Operačný systém"], fAny: ["Any", "Akýkoľvek"], fNeed: ["Must have", "Musí mať"], sortRating: ["Rating, best first", "Hodnotenie, najlepšie prvé"], sortRam: ["RAM, most first", "RAM, najviac prvé"],
+  outTitle: ["Simulated price outlook", "Simulovaný výhľad ceny"], outNote: ["A scenario based on the simulated events below, not a forecast of real prices.", "Scenár založený na simulovaných udalostiach nižšie, nie predpoveď skutočných cien."],
+  outNow: ["Now", "Teraz"], outWeek: ["In a week", "O týždeň"], outMonth: ["In a month", "O mesiac"], outHalf: ["In 6 months", "O pol roka"], outPrice: ["Expected price", "Očakávaná cena"], outChange: ["Change against now", "Zmena oproti dnešku"],
+  outCause: ["Why prices are moving:", "Prečo sa ceny hýbu:"],
+  opMode: ["Energy mode", "Energetický režim"], opModeNow: ["Current mode", "Aktuálny režim"], opForce: ["Force a mode by hand", "Vynútiť režim ručne"], opFor: ["For", "Na"], opHours: ["{0} h", "{0} h"],
+  opApply: ["Force mode", "Vynútiť režim"], opRemove: ["Remove forced mode", "Zrušiť vynútený režim"], opForced: ["Forced by hand until {0}.", "Vynútené ručne do {0}."], opAuto: ["The system decides the mode by itself.", "Režim určuje systém sám."],
+  opApplied: ["Mode forced. The shop banner changes within seconds.", "Režim vynútený. Pruh v obchode sa zmení do pár sekúnd."], opRemoved: ["Forced mode removed.", "Vynútený režim zrušený."],
+  opLive: ["Live console: simulate energy and market events", "Živá konzola: simulácia energie a trhových udalostí"], opLiveHelp: ["Change the energy situation, watch the background work move between servers and simulate market events such as a data-centre build-out.", "Zmeňte energetickú situáciu, sledujte presun práce medzi servermi a simulujte trhové udalosti, napríklad výstavbu dátových centier."],
+  opOpenLive: ["Open the live console", "Otvoriť živú konzolu"], opImport: ["Add prices from a file", "Pridať ceny zo súboru"], opImportHelp: ["Upload a CSV or JSON file with prices.", "Nahrajte súbor CSV alebo JSON s cenami."], opImportBtn: ["Import", "Importovať"],
+  opReview: ["AI answers to check", "AI odpovede na kontrolu"], opReviewNone: ["Nothing to check.", "Nič na kontrolu."], opApprove: ["Approve", "Schváliť"], opReject: ["Reject", "Zamietnuť"],
   opSignIn: ["Operator console", "Operátorská konzola"], opToken: ["Operator token", "Operátorský token"], opGo: ["Sign in", "Prihlásiť"],
 };
 const REASONS = {
@@ -336,7 +345,17 @@ async function viewDetail(id) {
   const box = h("div"), chat = h("div", { class: "chat", "aria-live": "polite" }), ask = h("input", { type: "text", id: "d-ask", maxlength: "400" });
   const field = (label, el) => h("label", { class: "field" }, h("span", {}, label), el);
   const history = (state.chat[id] = state.chat[id] || []);
-  const histBox = h("div", { class: "card" });
+  const histBox = h("div", { class: "card" }), outBox = h("div");
+  async function loadOutlook() {
+    const o = await api("GET", `/products/${encodeURIComponent(id)}/outlook`);
+    if (!o.active || o.price_now === null) { outBox.replaceChildren(); return; }
+    const H = { week: "outWeek", month: "outMonth", half_year: "outHalf" };
+    outBox.replaceChildren(h("div", { class: "card outlook", id: "outlook" }, h("h3", {}, t("outTitle"), " ", h("span", { class: "badge MISSING" }, t("simulated"))), h("p", { class: "muted" }, t("outNote")),
+      h("div", { class: "scroll" }, h("table", {}, h("thead", {}, h("tr", {}, [""].concat(["outNow"].concat(o.horizons.map((x) => H[x.key]))).map((k) => h("th", { scope: "col", class: k ? "num" : null }, k ? t(k) : "")))),
+        h("tbody", {}, h("tr", {}, h("th", { scope: "row" }, t("outPrice")), h("td", { class: "num" }, eur(o.price_now)), o.horizons.map((x) => h("td", { class: "num" }, eur(x.price)))),
+          h("tr", {}, h("th", { scope: "row" }, t("outChange")), h("td", { class: "num" }, "–"), o.horizons.map((x) => h("td", { class: "num " + (x.change_pct > 0 ? "WAIT" : x.change_pct < 0 ? "BUY_NOW" : "") }, pct(x.change_pct))))))),
+      h("strong", {}, t("outCause")), h("ul", { class: "plain" }, o.events.map((e) => h("li", {}, (lang === "sk" ? e.title_sk : e.title_en) + " (" + e.starts_on + ")", h("span", { class: "evt-desc" }, lang === "sk" ? e.desc_sk : e.desc_en))))));
+  }
   let lastPast = null;
   const RANGES = ["7d", "30d", "6m", "1y", "all"];
   async function loadHistory() {
@@ -349,9 +368,9 @@ async function viewDetail(id) {
       h("div", { class: "row tight", role: "group", "aria-label": t("rangeLabel") }, RANGES.map((r) => h("button", { type: "button", "data-range": r, "aria-pressed": String(r === state.range), class: r === state.range ? "primary" : null,
         onclick: guard(async () => { state.range = r; await loadHistory(); }) }, t("r" + r)))),
       pts.length >= 2 ? lineChart({ points: pts.map((x) => ({ y: x.price })), labels: pts.map((x) => lab(x.date)), ref: showRef ? lastPast.reference_30d : undefined, refLabel: showRef ? t("reference", eur(lastPast.reference_30d)) : "", alt: t("histAlt2"), marks }) : h("p", { class: "muted" }, t("histNone")),
-      h2.stats ? h("div", { class: "muted", id: "hist-stats" }, t("histStats", when(h2.from + "T00:00:00Z").split(",")[0], when(h2.to + "T00:00:00Z").split(",")[0], eur(h2.stats.first), eur(h2.stats.last), pct(h2.stats.change_pct), eur(h2.stats.min), eur(h2.stats.max))) : "",
+      h2.stats ? h("div", { class: "muted", id: "hist-stats" }, t("histStats", new Date(h2.from + "T00:00:00").toLocaleDateString(lang === "sk" ? "sk-SK" : "en-GB"), new Date(h2.to + "T00:00:00").toLocaleDateString(lang === "sk" ? "sk-SK" : "en-GB"), eur(h2.stats.first), eur(h2.stats.last), pct(h2.stats.change_pct), eur(h2.stats.min), eur(h2.stats.max))) : "",
       lastPast && showRef ? h("div", { class: "muted" }, t("refText", eur(lastPast.reference_30d), lastPast.observation_days), " ", lastPast.discount_delta_pct === null ? t("noDelta") : t("vsRef", Math.abs(lastPast.discount_delta_pct).toFixed(1).replace(".", lang === "sk" ? "," : "."), lastPast.discount_delta_pct < 0 ? t("below") : t("above"))) : "",
-      h2.events.length ? h("div", { id: "hist-events" }, h("h4", {}, t("eventsTitle")), h("ul", { class: "plain" }, h2.events.map((e, n) => h("li", {}, `${n + 1}. ${lang === "sk" ? e.title_sk : e.title_en} · ${e.starts_on} · ${t("evEffect", pct(e.effect_pct))} · `, h("span", { class: "badge MISSING" }, t("simulated")), e.starts_on < (pts[0] || {}).date ? " · " + t("evOngoing") : ""))),
+      h2.events.length ? h("div", { id: "hist-events" }, h("h4", {}, t("eventsTitle")), h("ul", { class: "plain" }, h2.events.map((e, n) => h("li", {}, `${n + 1}. ${lang === "sk" ? e.title_sk : e.title_en} · ${e.starts_on} · ${t("evEffect", pct(e.effect_pct))} · `, h("span", { class: "badge MISSING" }, t("simulated")), e.starts_on < (pts[0] || {}).date ? " · " + t("evOngoing") : "", h("span", { class: "evt-desc" }, lang === "sk" ? e.desc_sk : e.desc_en)))),
         h("div", { class: "muted" }, t("eventsNote"))) : "");
   }
   const sendBtn = h("button", { type: "button", class: "primary" }, t("ask")), explainBtn = h("button", { type: "button", class: "primary" }, t("explain"));
@@ -407,7 +426,7 @@ async function viewDetail(id) {
         r.caveats.length ? [h("strong", {}, t("caveats")), h("ul", { class: "plain" }, r.caveats.map((x) => h("li", {}, tr(x))))] : "",
         r.within_budget === false ? h("p", {}, t("overBudget")) : (r.within_budget === true ? h("p", { class: "muted" }, t("withinBudget")) : ""),
         r.within_budget === false ? [h("h3", {}, t("alternatives")), (r.alternatives || []).length ? h("ul", { class: "plain" }, r.alternatives.map((a) => h("li", {}, h("a", { href: "#/laptop/" + encodeURIComponent(a.laptop_id) }, `${a.brand} ${a.model}`), `: ${eur(a.price)} `, t("atShop", a.retailer)))) : h("p", { class: "muted" }, t("noAlt"))] : ""),
-      histBox,
+      histBox, outBox,
       h("div", { class: "card" }, h("h3", {}, t("forecast")),
         f.status === "MISSING" ? h("p", { class: "muted" }, t("fcNone")) : [
           lineChart({ points: [{ y: best ? best.price : f.prices[0] }].concat(f.prices.map((y) => ({ y }))), labels: [t("fcNow")].concat(f.prices.map((_, i) => t("fcDay", i + 1))), ref: null, alt: t("fcAlt"), height: 200 }),
@@ -424,7 +443,7 @@ async function viewDetail(id) {
           mine ? h("button", { type: "button", onclick: guard(async () => { await api("DELETE", `/watches/${encodeURIComponent(id)}`); notify(t("watchRemoved")); await load(); refreshAlerts(); }) }, t("remove")) : "")));
   }
   [budget, brands].forEach((e) => e.addEventListener("change", guard(async () => { await load(); })));
-  const origLoad = load; load = async () => { await origLoad(); await loadHistory(); };
+  const origLoad = load; load = async () => { await origLoad(); await Promise.all([loadHistory(), loadOutlook()]); };
   main.replaceChildren(h("a", { href: "#/" }, t("back")),
     h("div", { class: "row end" }, field(t("yourBudget"), budget), field(t("prefBrands"), brands)), box,
     h("div", { class: "card" }, h("h3", {}, t("explainTitle")), h("div", { class: "row" }, explainBtn), chat,
@@ -452,32 +471,28 @@ async function viewWatches() {
           h("button", { type: "button", onclick: guard(async () => { await api("DELETE", `/watches/${encodeURIComponent(x.laptop_id)}`); await viewWatches(); }) }, t("remove"))))))))) : h("p", { class: "muted" }, t("noWatches"))));
 }
 
-// ------------------------------------------------------------------ operator (unchanged functionality; English only)
+// ------------------------------------------------------------------ operator: mode, forced mode, price import, review queue
 async function viewOps() {
   if (!state.opsToken) {
     const tok = h("input", { type: "password", id: "o-token", "aria-label": t("opToken"), placeholder: t("opToken") });
     main.replaceChildren(h("div", { class: "card" }, h("h2", {}, t("opSignIn")), h("div", { class: "row" }, tok, h("button", { class: "primary", onclick: guard(async () => { state.opsToken = tok.value; try { await api("GET", "/ops/mode", undefined, true); } catch (e) { state.opsToken = ""; throw e; } await viewOps(); }) }, t("opGo")))));
     return;
   }
-  const [mode, placement, jobs, models, traces, review, imports] = await Promise.all(["mode", "placement", "jobs", "models", "traces", "review-queue", "imports"].map((p) => api("GET", "/ops/" + p, undefined, true)));
-  const ov = h("select", { "aria-label": "Mode" }, ["GREEN", "AMBER", "RED"].map((m) => h("option", { value: m }, m))), hrs = h("input", { type: "number", value: "1", min: "1", max: "24", "aria-label": "Hours" });
-  const file = h("input", { type: "file", accept: ".csv,.json", "aria-label": "Import file" });
-  const sig = mode.signals;
+  const [mode, review, imports] = await Promise.all(["mode", "review-queue", "imports"].map((p) => api("GET", "/ops/" + p, undefined, true)));
+  const ov = h("select", { id: "ov-mode", "aria-label": t("opMode") }, ["GREEN", "AMBER", "RED"].map((m) => h("option", { value: m }, m))), hrs = h("select", { id: "ov-hours", "aria-label": t("opFor") }, [1, 2, 4, 8].map((x) => h("option", { value: x }, t("opHours", x))));
+  const file = h("input", { type: "file", accept: ".csv,.json", "aria-label": t("opImport") });
+  const settle = async (msg) => { try { await api("POST", "/ops/step", "", true); } catch (e) { /* the control loop also runs by itself */ } notify(msg); await viewOps(); await refreshStatus(); };
   main.replaceChildren(
-    h("div", { class: "card" }, h("h2", {}, "Operating mode"), h("div", { class: "row" }, h("span", { class: "badge " + mode.mode }, mode.mode), `target pool ${mode.placement_target}, policy v${mode.policy_version}`),
-      h("div", { class: "muted" }, `${mode.reason} · since ${mode.since}`),
-      h("div", { class: "muted" }, `Carbon ${sig.intensity ?? "–"} gCO2e/kWh · price ${sig.price ?? "–"} EUR/kWh · renewable ${sig.renewable ? "yes" : "no"} (simulated signal)` + (mode.override ? ` · override ${mode.override.mode} until ${mode.override.expires_at}` : "")),
-      h("div", { class: "row" }, ov, hrs, h("button", { onclick: guard(async () => { await api("PUT", "/ops/mode-override", { mode: ov.value, hours: Number(hrs.value) }, true); await viewOps(); await refreshStatus(); }) }, "Override"),
-        h("button", { onclick: guard(async () => { await api("DELETE", "/ops/mode-override", undefined, true); await viewOps(); await refreshStatus(); }) }, "Clear"), h("button", { onclick: guard(async () => { await api("POST", "/ops/step", "", true); await viewOps(); await refreshStatus(); }) }, "Run control loop once"))),
-    h("div", { class: "card" }, h("h2", {}, "Price import"), h("div", { class: "row" }, file, h("button", { onclick: guard(async () => {
-      if (!file.files[0]) return; const f = file.files[0]; const res = await api("POST", `/ops/imports?format=${f.name.endsWith(".json") ? "json" : "csv"}&source=${encodeURIComponent(f.name)}`, await f.text(), true); notify(JSON.stringify(res)); await viewOps(); }) }, "Import")),
-      h("div", { class: "scroll" }, h("table", {}, imports.slice(0, 5).map((i) => h("tr", {}, h("td", {}, i.started_at), h("td", {}, i.source), h("td", {}, i.status), h("td", {}, `+${i.inserted} / rejected ${i.rejected}`)))))),
-    h("div", { class: "card" }, h("h2", {}, "Forecast jobs and models"), h("div", { class: "muted" }, "Open jobs: " + (jobs.open.join(", ") || "none")),
-      h("div", { class: "scroll" }, h("table", {}, models.map((m) => h("tr", {}, h("td", {}, m.model_id), h("td", {}, m.active ? "active" : ""), h("td", {}, m.pinned ? "pinned" : ""), h("td", {}, `MAE ${m.mae === null ? "–" : m.mae.toFixed(2)} (baseline ${m.baseline_mae === null ? "–" : m.baseline_mae.toFixed(2)})`))))),
-      h("div", { class: "scroll" }, h("table", {}, jobs.log.slice(0, 8).map((j) => h("tr", {}, h("td", {}, j.decided_at), h("td", {}, j.laptop_id), h("td", {}, j.decision), h("td", {}, j.reason), h("td", {}, j.gco2e === null ? "" : j.gco2e.toExponential(2) + " gCO2e est.")))))),
-    h("div", { class: "card" }, h("h2", {}, "Placement"), h("div", { class: "scroll" }, h("table", {}, placement.decisions.slice(0, 6).map((d) => h("tr", {}, h("td", {}, d.decided_at), h("td", {}, d.outcome), h("td", {}, d.target_pool), h("td", {}, d.reason)))))),
-    h("div", { class: "card" }, h("h2", {}, "Assistant traces"), h("div", { class: "scroll" }, h("table", {}, traces.slice(0, 8).map((x) => h("tr", {}, h("td", {}, x.created_at), h("td", {}, x.route), h("td", {}, x.model || "–"), h("td", {}, x.mode), h("td", {}, "V" + x.v_score), h("td", {}, x.reason))))),
-      h("h3", {}, "Review queue"), review.length ? h("table", {}, review.map((r) => h("tr", {}, h("td", {}, r.question), h("td", {}, r.reason), h("td", {}, r.decision || [["approved", "Approve"], ["rejected", "Reject"]].map(([v, l]) => h("button", { onclick: guard(async () => { await api("POST", `/ops/review-queue/${r.id}/decision`, { decision: v }, true); await viewOps(); }) }, l)))))) : h("p", { class: "muted" }, "Nothing flagged.")));
+    h("div", { class: "card" }, h("h2", {}, t("opModeNow")), h("div", { class: "row" }, h("span", { class: "badge big " + mode.mode, id: "op-mode" }, mode.mode)), h("p", {}, t("mode" + mode.mode)),
+      h("p", { class: "muted", id: "op-forced" }, mode.override ? t("opForced", when(mode.override.expires_at)) : t("opAuto")),
+      h("h3", {}, t("opForce")), h("div", { class: "row end" }, h("label", { class: "field" }, h("span", {}, t("opMode")), ov), h("label", { class: "field" }, h("span", {}, t("opFor")), hrs),
+        h("button", { class: "primary", id: "ov-apply", onclick: guard(async () => { await api("PUT", "/ops/mode-override", { mode: ov.value, hours: Number(hrs.value) }, true); await settle(t("opApplied")); }) }, t("opApply")),
+        h("button", { id: "ov-clear", onclick: guard(async () => { await api("DELETE", "/ops/mode-override", undefined, true); await settle(t("opRemoved")); }) }, t("opRemove")))),
+    h("div", { class: "card" }, h("h2", {}, t("opLive")), h("p", {}, t("opLiveHelp")), h("a", { href: "/ops.html", class: "primary", role: "button", id: "open-live" }, t("opOpenLive"))),
+    h("div", { class: "card" }, h("h2", {}, t("opImport")), h("p", { class: "muted" }, t("opImportHelp")), h("div", { class: "row" }, file, h("button", { onclick: guard(async () => {
+      if (!file.files[0]) return; const f = file.files[0]; const res = await api("POST", `/ops/imports?format=${f.name.endsWith(".json") ? "json" : "csv"}&source=${encodeURIComponent(f.name)}`, await f.text(), true); notify(`${res.status}: +${res.inserted}, ${res.rejected} rejected`); await viewOps(); }) }, t("opImportBtn"))),
+      h("div", { class: "scroll" }, h("table", {}, h("tbody", {}, imports.slice(0, 5).map((i) => h("tr", {}, h("td", {}, when(i.started_at)), h("td", {}, i.source), h("td", {}, i.status), h("td", {}, `+${i.inserted} / ${i.rejected}`))))))),
+    h("div", { class: "card" }, h("h2", {}, t("opReview")), review.length ? h("div", { class: "scroll" }, h("table", {}, h("tbody", {}, review.map((r) => h("tr", {}, h("td", {}, r.question), h("td", {}, r.reason), h("td", {}, r.decision || [["approved", t("opApprove")], ["rejected", t("opReject")]].map(([v, l]) => h("button", { onclick: guard(async () => { await api("POST", `/ops/review-queue/${r.id}/decision`, { decision: v }, true); await viewOps(); }) }, l)))))))) : h("p", { class: "muted" }, t("opReviewNone"))));
 }
 
 // ------------------------------------------------------------------ router

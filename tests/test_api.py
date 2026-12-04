@@ -257,3 +257,31 @@ def test_ops_page_and_script_are_served_without_inline_code(api):
         assert "script-src 'self'" in h.get("Content-Security-Policy", "")
     html = c.call("GET", "/ops.html")[1]
     assert "<script>" not in html and "style=" not in html and "http" not in html.replace("https://", "x").split("<footer>")[0].replace("http-equiv", "")
+
+
+def test_forced_mode_and_signal_take_effect_at_the_next_control_step(make_app):
+    """The operator forces a mode by hand; with the control step that the operator pages run right after, the shop banner follows."""
+    app, clock = make_app()
+    c = Client(app)
+    assert c.call("GET", "/status")[1]["mode"] == "GREEN"
+    assert c.call("PUT", "/ops/mode-override", {"mode": "RED", "hours": 1}, OPS)[0] == 200
+    assert c.call("POST", "/ops/step", None, OPS)[0] == 200
+    clock.advance(seconds=61)                                                          # the mode cache of the API pulls every 60 s
+    assert c.call("GET", "/status")[1]["mode"] == "RED"
+    assert c.call("DELETE", "/ops/mode-override", None, OPS)[0] == 200
+    assert c.call("POST", "/ops/step", None, OPS)[0] == 200
+    clock.advance(seconds=61)
+    assert c.call("GET", "/status")[1]["mode"] == "GREEN"
+
+
+def test_demo_defaults_use_the_controllable_signal_and_an_immediate_policy(monkeypatch):
+    from shopping.__main__ import build
+    monkeypatch.delenv("SHOPPING_FEED", raising=False)
+    monkeypatch.delenv("SHOPPING_INITIAL_POLICY", raising=False)
+    monkeypatch.delenv("SHOPPING_DATABASE_URL", raising=False)
+    app = build(demo=True)
+    try:
+        assert app.simulation is not None and app.policy_store.current()[1].dwell_minutes == 0
+        assert len(app.service.list_products()) == 18 and app.service.list_products()[0]["specs"] is not None
+    finally:
+        app.db.close()
