@@ -1,6 +1,6 @@
 # Windows PowerShell wrapper for scripts/record-demo.sh. The cluster work runs in WSL 2 (Ubuntu) with Docker Desktop's WSL integration,
 # because the demonstration scripts are bash scripts. Usage (in PowerShell, from any folder):
-#     .\scripts\record-demo.ps1 [--pause] [--with-ollama] [--no-build] [--keep] [--local]
+#     .\scripts\record-demo.ps1 [--pause] [--with-ollama] [--no-build] [--keep] [--local] [--load]
 # The options are passed on unchanged. Ports 8080 (shop), 3000 (Grafana) and 9090 (Prometheus) are reachable from Windows as localhost.
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot

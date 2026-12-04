@@ -1,0 +1,36 @@
+SLO under load, LOCAL RUN (not the Kubernetes cluster)
+date (UTC): 2026-12-04T14:47:43Z   commit: 61fe8ad
+Note: one process on this computer (python -m shopping --demo, simulated cluster, SQLite in memory); client and server share the CPU.
+      The energy signal is SIMULATED. The numbers show that the application keeps its p95 limit in GREEN and RED on this machine;
+      they say nothing about the cluster (pod limits, network, PostgreSQL). Machine: x86_64 2 CPUs, Python 3.13.18
+
+### GREEN (simulated signal 120 gCO2e/kWh, 0.10 EUR/kWh, renewable)
+mode: GREEN
+LOAD GREEN: 20 requests/s for 30 s against http://127.0.0.1:18090 (mix: GET /products x3, GET /products/{id}/insights x5, POST /assistant/ask x2; seed 1)
+requests: 600 in 30.0 s (20.0/s)   errors: 0 (0.00 %; 5xx 0, 4xx 0, connection 0)
+latency: p50 3.3 ms   p95 15.9 ms   p99 17.3 ms   max 19.8 ms
+  GET /products                  n=178   errors=0    p50     10.5 ms  p95     17.1 ms  p99     18.9 ms
+  GET /products/{id}/insights    n=318   errors=0    p50      2.9 ms  p95      4.6 ms  p99      5.6 ms
+  POST /assistant/ask            n=104   errors=0    p50      3.1 ms  p95      4.9 ms  p99      5.9 ms
+SLO p95 <= 2 s (NFR-01): HOLDS (whole mix p95 = 0.016 s ok; insights p95 = 0.005 s ok; error rate 0.00 % of at most 1 % ok)
+[exit code: 0]
+
+### RED (simulated signal 520 gCO2e/kWh, 0.35 EUR/kWh, not renewable)
+mode: RED
+LOAD RED: 20 requests/s for 30 s against http://127.0.0.1:18090 (mix: GET /products x3, GET /products/{id}/insights x5, POST /assistant/ask x2; seed 1)
+requests: 600 in 30.0 s (20.0/s)   errors: 0 (0.00 %; 5xx 0, 4xx 0, connection 0)
+latency: p50 3.0 ms   p95 11.2 ms   p99 17.3 ms   max 17.8 ms
+  GET /products                  n=178   errors=0    p50     10.0 ms  p95     16.9 ms  p99     17.5 ms
+  GET /products/{id}/insights    n=318   errors=0    p50      2.6 ms  p95      4.0 ms  p99      5.1 ms
+  POST /assistant/ask            n=104   errors=0    p50      2.9 ms  p95      4.8 ms  p99      7.9 ms
+SLO p95 <= 2 s (NFR-01): HOLDS (whole mix p95 = 0.011 s ok; insights p95 = 0.004 s ok; error rate 0.00 % of at most 1 % ok)
+[exit code: 0]
+
+### metrics after the runs (HTTP histogram, 5xx share)
+shopping_http_request_duration_seconds_count{route="/assistant/ask",status="2xx"} 208
+shopping_http_request_duration_seconds_count{route="/health/ready",status="2xx"} 1
+shopping_http_request_duration_seconds_count{route="/ops/simulation",status="2xx"} 2
+shopping_http_request_duration_seconds_count{route="/ops/step",status="2xx"} 2
+shopping_http_request_duration_seconds_count{route="/products",status="2xx"} 356
+shopping_http_request_duration_seconds_count{route="/products/{id}/insights",status="2xx"} 636
+shopping_http_request_duration_seconds_count{route="/status",status="2xx"} 2

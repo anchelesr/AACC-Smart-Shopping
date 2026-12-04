@@ -1,0 +1,17 @@
+# metrics-server for the local kind cluster, so that the HorizontalPodAutoscaler of shopping-api has CPU readings.
+# It is a SEPARATE kustomization on purpose: the overlay ../kind puts every resource into the namespace `shopping`, but metrics-server
+# must stay in kube-system (its RoleBinding refers to a Role there). Apply it after the overlay:
+#   kubectl apply -k deploy/k8s/overlays/kind/metrics-server      (scripts/demo-up.sh and scripts/record-demo.sh do it)
+# Managed clusters ship their own metrics-server; this is only for kind.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - components.yaml
+patches:
+  - target: {kind: Deployment, name: metrics-server}
+    patch: |-
+      # kind kubelets use self-signed certificates: without this flag metrics-server cannot scrape them (needed for kind only)
+      - {op: add, path: /spec/template/spec/containers/0/args/-, value: --kubelet-insecure-tls}
+      # the Placement Controller taints the blocked pool with energy-role=blocked:NoExecute; metrics-server must not be evicted by it,
+      # like the API, the database and the controller (docs/kubernetes-design.md)
+      - {op: add, path: /spec/template/spec/tolerations, value: [{key: energy-role, operator: Exists, effect: NoExecute}]}

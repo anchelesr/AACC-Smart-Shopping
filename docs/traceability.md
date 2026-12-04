@@ -36,7 +36,7 @@ The matrices connect stakeholders and requirements to use cases, components, dec
 | NFR-06 Security | - | all | - | Shopping API, LLM Gateway, Policy Engine | 007 |
 | NFR-07 Modifiability | - | UC2 | ASUC-01, 02 | Forecast Model Adapter, LLM Gateway | 003, 007, 010 |
 | NFR-08 Observability | - | UC4 | ASUC-03, 04 | Telemetry | 005, 014 |
-| NFR-09 Scaling | - | - | - | Backend and worker workloads | 001, 005 |
+| NFR-09 Scaling | - | - | - | Backend and worker workloads (HorizontalPodAutoscaler of the API) | 001, 005 |
 | NFR-10 Sustainability evidence | - | UC4 | ASUC-04 | Job Scheduler, Telemetry, Placement Controller | 004, 013, 014 |
 | NFR-11 Assistant groundedness | - | UC2 ext. | ASUC-02 | Output Guardrail | 007 |
 | NFR-12 Forecast quality | - | UC4 | ASUC-04b | Model Evaluator | 008 |
@@ -77,7 +77,7 @@ The full chain is stakeholder (S-nn, see the [specification](project-specificati
 | FR-20 Drift and live quality | S-02, S-03 | V-12 | `data_drift_score`, `forecast_abs_error` |
 | FR-21 Value- and cost-aware routing | S-02, S-04, S-01 | V-18 | `router_decisions_total`, `router_value_score`, `assistant_estimated_cost_eur_total`, `assistant_estimated_gco2e_total` |
 | FR-22 Budget and brand constraints | S-01, S-04 | V-25 | none at runtime (rule tests, V-25) |
-| NFR-01 Performance | S-01 | V-05 | `http_request_duration_seconds` |
+| NFR-01 Performance | S-01 | V-05 | `http_request_duration_seconds` (bucket 2.0 s = the SLO limit; SLO line on the p95 panel; the `_count` by status class feeds the error-rate panel); load: `scripts/load.py`, local run [slo-local-2026-12-04.txt](evidence/slo-local-2026-12-04.txt) |
 | NFR-02 Freshness | S-01 | V-08 | `forecast_age_seconds` |
 | NFR-03 Deadline | S-01, S-02 | V-08 | `forecast_jobs_total` (decision = deadline) |
 | NFR-04 Fault tolerance | S-01, S-02 | V-19 | `assistant_calls_total` (route), readiness probe |
@@ -85,8 +85,8 @@ The full chain is stakeholder (S-nn, see the [specification](project-specificati
 | NFR-06 Security | S-01, S-02, S-07 | V-23 | none at runtime (scan result, authentication and injection tests) |
 | NFR-07 Modifiability | S-03, S-04 | V-15 | none at runtime (stub swap test, dependency check in CI) |
 | NFR-08 Observability | S-02 | V-21 | the metric catalogue, trace identifiers |
-| NFR-09 Scaling | S-02 | V-20 | replica count from Kubernetes |
-| NFR-10 Sustainability evidence | S-03, S-04 | V-09, V-18 | `job_energy_kwh_total`, `job_estimated_gco2e_total`, `assistant_estimated_energy_wh_total`, `assistant_estimated_gco2e_total` |
+| NFR-09 Scaling | S-02 | V-20 | replica count from Kubernetes; `deploy/k8s/base/hpa.yaml` (HorizontalPodAutoscaler `shopping-api`, 1 to 3 replicas, CPU 70 %), [ADR-005](adr/ADR-005.md); `kubectl get hpa` printed by `record-demo.sh` |
+| NFR-10 Sustainability evidence | S-03, S-04 | V-09, V-18 | `job_energy_kwh_total`, `job_estimated_gco2e_total`, `assistant_estimated_energy_wh_total`, `assistant_estimated_gco2e_total`; ESTIMATED SCI per functional unit (GSF S08): `forecast_job_estimated_sci_gco2e`, `assistant_estimated_sci_gco2e_per_answer`, `sci_estimated_embodied_gco2e_per_second`; electricity cost: `job_estimated_electricity_cost_eur_total`, `assistant_estimated_electricity_cost_eur_per_answer`; idle baseline per pool: `estimated_idle_power_watts`, `estimated_idle_energy_kwh_total` (all with the `shopping_` prefix) |
 | NFR-11 Assistant groundedness | S-01, S-03 | V-16 | `assistant_calls_total` (guardrail outcome) |
 | NFR-12 Forecast quality | S-03, S-01 | V-15 | `forecast_abs_error` |
 | NFR-13 Runtime reconfigurability | S-02 | V-07 | `mode_changes_total`, time-to-effect measured in the test |

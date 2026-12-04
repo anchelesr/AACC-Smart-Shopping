@@ -2,12 +2,14 @@
 # One command for the video: builds, creates the kind cluster, deploys, opens the port-forwards and walks through
 # GREEN -> RED -> GREEN, printing proof at every step. The whole output is saved unedited to docs/evidence/demo-<date>.txt (--local: demo-local-dryrun-<date>.txt).
 #
-#   scripts/record-demo.sh [--pause] [--with-ollama] [--no-build] [--keep] [--local]
+#   scripts/record-demo.sh [--pause] [--with-ollama] [--no-build] [--keep] [--local] [--load]
 #
 #   --pause        wait for Enter before every step, so you can comment while recording
 #   --with-ollama  the same scenario with real local models (also runs scripts/ollama-evidence.sh; output in docs/evidence/ollama-<date>.txt)
 #   --no-build     reuse the image and the cluster that already exist (faster second take)
 #   --keep         do not stop the port-forwards at the end (Grafana and Prometheus stay open for the video)
+#   --load         during the RED phase run scripts/load.py (default 20 requests/s for 60 s; LOAD_RPS and LOAD_SECONDS change it), write its result into the
+#                  evidence and check that p95 stays within the SLO (2 s, NFR-01). On a cluster the state of the autoscaler is printed before, during and after.
 #   --local        dry run WITHOUT a cluster: starts the application on this computer (simulated cluster). Pods do not move, so
 #                  the checks that need a real cluster are reported as SKIP, never as PASS.
 #
@@ -16,11 +18,12 @@ set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 ROOT="$(pwd)"
 
-PAUSE=0; OLLAMA=0; BUILD=1; KEEP=0; LOCAL=0
+PAUSE=0; OLLAMA=0; BUILD=1; KEEP=0; LOCAL=0; LOAD=0
+LOAD_RPS="${LOAD_RPS:-20}"; LOAD_SECONDS="${LOAD_SECONDS:-60}"
 for a in "$@"; do
   case "$a" in
-    --pause) PAUSE=1 ;; --with-ollama) OLLAMA=1 ;; --no-build) BUILD=0 ;; --keep) KEEP=1 ;; --local) LOCAL=1 ;;
-    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    --pause) PAUSE=1 ;; --with-ollama) OLLAMA=1 ;; --no-build) BUILD=0 ;; --keep) KEEP=1 ;; --local) LOCAL=1 ;; --load) LOAD=1 ;;
+    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
     *) echo "unknown option: $a (see --help)"; exit 2 ;;
   esac
 done
@@ -31,6 +34,14 @@ export API_PORT=8080 GRAFANA_PORT="${GRAFANA_PORT:-3000}" PROM_PORT="${PROM_PORT
 . "$ROOT/scripts/demo-lib.sh"
 log()  { printf '\n[%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*"; }      # plain text: the evidence file stays readable
 ok()   { printf '  OK   %s\n' "$*"; }
+hpa_has_reading() { [ -n "$(kubectl -n "$NS" get hpa shopping-api -o jsonpath='{.status.currentMetrics[0].resource.current.averageUtilization}' 2>/dev/null)" ]; }
+show_hpa() {   # show_hpa <label>: kubectl get hpa and the API pods (cluster only)
+  [ "$LOCAL" = 1 ] && return 0
+  echo "  --- $1 at $(date '+%Y-%m-%d %H:%M:%S') ---"
+  echo "  kubectl -n $NS get hpa:"; kubectl -n "$NS" get hpa 2>&1 | sed 's/^/    /'
+  echo "  API pods:"; kubectl -n "$NS" get pods -l app.kubernetes.io/name=shopping-api -o wide 2>&1 | sed 's/^/    /'
+}
+wait_hpa_reading() { local end=$((SECONDS + $1)); while [ $SECONDS -lt $end ]; do hpa_has_reading && return 0; sleep 3; done; return 1; }
 
 DATE="$(date +%F)"
 EVID="$ROOT/docs/evidence"; mkdir -p "$EVID"
@@ -47,6 +58,7 @@ trap stop_all EXIT
 log "Step 1: checking the tools"
 MISSING=()
 command -v curl >/dev/null 2>&1 || MISSING+=("curl")
+[ "$LOAD" = 1 ] && { command -v python3 >/dev/null 2>&1 || MISSING+=("python3 (needed by --load: scripts/load.py)"); }
 if [ "$LOCAL" = 1 ]; then
   command -v python3 >/dev/null 2>&1 || MISSING+=("python3")
 else
@@ -65,7 +77,7 @@ HELP
   exit 1
 fi
 ok "all tools found ($( [ "$LOCAL" = 1 ] && echo "local mode: curl, python3" || echo "docker, kind, kubectl, curl"))"
-echo "  date: $DATE   mode: $([ "$LOCAL" = 1 ] && echo "LOCAL dry run, simulated cluster" || echo "kind cluster")   ollama: $OLLAMA"
+echo "  date: $DATE   mode: $([ "$LOCAL" = 1 ] && echo "LOCAL dry run, simulated cluster" || echo "kind cluster")   ollama: $OLLAMA   load: $LOAD"
 echo "  The energy signal in this recording is SIMULATED; all gCO2e values are ESTIMATES."
 
 # ------------------------------------------------------------------ 2. system up
@@ -89,9 +101,14 @@ else
   log "Step 2c: deploying $([ "$OLLAMA" = 1 ] && echo overlays/ollama || echo overlays/kind)"
   if [ "$OLLAMA" = 1 ]; then kubectl apply -k deploy/k8s/overlays/ollama; else kubectl apply -k deploy/k8s/overlays/kind; fi
   kubectl -n "$NS" rollout status statefulset/postgres --timeout=300s
+  log "Step 2c-2: metrics-server for the autoscaler (deploy/k8s/overlays/kind/metrics-server, v0.7.2, kube-system)"
+  kubectl apply -k deploy/k8s/overlays/kind/metrics-server
   for d in shopping-api shopping-worker shopping-controller prometheus grafana; do kubectl -n "$NS" rollout status "deploy/$d" --timeout=300s || { echo "  FAIL: $d is not Ready"; exit 1; }; done
+  if kubectl -n kube-system rollout status deploy/metrics-server --timeout=180s; then METRICS_SERVER=1; else METRICS_SERVER=0; echo "  (metrics-server is not Ready: the autoscaler has no readings)"; fi
   [ "$OLLAMA" = 1 ] && { kubectl -n "$NS" rollout status deploy/ollama --timeout=600s || { echo "  FAIL: ollama is not Ready"; exit 1; }; }
   ok "all deployments are Ready"
+  [ "${METRICS_SERVER:-0}" = 1 ] && wait_hpa_reading 150
+  show_hpa "autoscaler after the deployment"
   log "Step 2d: port-forwards"
   forward shopping-api "$API_PORT" 80
   forward grafana "$GRAFANA_PORT" 3000
@@ -157,6 +174,23 @@ MOVED=1; if [ "$LOCAL" = 0 ]; then until_ok 240 worker_on_pool eco && MOVED=0; f
 snapshot "RED (after the move)"; RED_ROUTE="$LAST_ROUTE"
 [ "$LOCAL" = 0 ] && echo "  worker node: ${WORKER_BEFORE:-?} -> $(worker_node)"
 
+LOAD_RC=-1; LOAD_P95=""
+if [ "$LOAD" = 1 ]; then
+  step "Load in RED: scripts/load.py, $LOAD_RPS requests/s for $LOAD_SECONDS s (the SLO of NFR-01: p95 <= 2 s)"
+  [ "$LOCAL" = 1 ] && echo "  LOCAL run: one process on this computer; this is not the cluster."
+  [ "$LOCAL" = 0 ] && echo "  note: kubectl port-forward sends all requests to ONE API pod, so the load is not spread over the replicas; the autoscaler averages over all of them."
+  show_hpa "autoscaler BEFORE the load"
+  python3 "$ROOT/scripts/load.py" --base "http://127.0.0.1:$API_PORT" --rps "$LOAD_RPS" --duration "$LOAD_SECONDS" --label RED --json /tmp/record-demo-load.json &
+  LOAD_PID=$!
+  if [ "$LOCAL" = 0 ]; then
+    while kill -0 "$LOAD_PID" 2>/dev/null; do sleep 15; show_hpa "autoscaler DURING the load"; done
+  fi
+  wait "$LOAD_PID"; LOAD_RC=$?
+  LOAD_P95="$(sed -n 's/.*"p95_s": *\([0-9.eE+-]*\).*/\1/p' /tmp/record-demo-load.json 2>/dev/null | head -1)"
+  [ "$LOCAL" = 0 ] && { echo "  (waiting 45 s for the autoscaler to react)"; sleep 45; show_hpa "autoscaler AFTER the load"; }
+  echo "  mode during the load: $(mode)"
+fi
+
 step "Act 3: back to GREEN (simulated 120 gCO2e/kWh): the worker returns to the standard pool"
 ops_put /ops/simulation '{"intensity": 120, "price": 0.10, "renewable": false}' >/dev/null
 until_ok 120 is_mode GREEN || echo "  (GREEN not reached in time)"
@@ -192,6 +226,14 @@ else
   if [ "$MOVED" = 0 ]; then check PASS "worker moved to the eco pool in RED"; else check FAIL "worker moved to the eco pool in RED"; fi
   if [ "$BACK" = 0 ]; then check PASS "worker returned to the standard pool in GREEN"; else check FAIL "worker returned to the standard pool in GREEN"; fi
   if [ "$PROM_OK" = 0 ]; then check PASS "metrics (mode, gCO2e per answer) are in Prometheus"; else check FAIL "metrics (mode, gCO2e per answer) are in Prometheus"; fi
+fi
+if [ "$LOAD" = 1 ]; then
+  if [ "$LOAD_RC" = 0 ]; then check PASS "SLO p95 holds in RED (p95 ${LOAD_P95:-?} s <= 2 s at $LOAD_RPS requests/s for $LOAD_SECONDS s$([ "$LOCAL" = 1 ] && echo ", LOCAL run, not the cluster"))"
+  else check FAIL "SLO holds in RED (load.py exit code $LOAD_RC: p95 of the whole mix ${LOAD_P95:-?} s; the insights p95 or the error rate may be over the limit, see the load output above)"; fi
+fi
+if [ "$LOCAL" = 0 ]; then
+  if [ "${METRICS_SERVER:-0}" = 1 ] && hpa_has_reading; then check PASS "autoscaler shopping-api reports a CPU reading (metrics-server works)"
+  else check SKIP "autoscaler shopping-api has no CPU reading (metrics-server not ready; the API keeps its replicas)"; fi
 fi
 if [ -n "$GREEN_ROUTE" ] && [ -n "$RED_ROUTE" ] && [ "$GREEN_ROUTE" != "$RED_ROUTE" ] && [ "$GREEN2_ROUTE" != "TEMPLATE" ]; then
   check PASS "assistant route changed in RED and recovered: GREEN=$GREEN_ROUTE, RED=$RED_ROUTE, GREEN again=$GREEN2_ROUTE"

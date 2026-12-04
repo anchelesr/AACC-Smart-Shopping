@@ -167,9 +167,9 @@ The authors asked for a system that is deployable and operable for the final pro
 
 | Check | Result |
 | --- | --- |
-| Tests on SQLite | 287 passed, 4 skipped on 4 Dec 2026 (three Kafka integration tests, one PostgreSQL-only test) |
-| Tests on PostgreSQL 16 | 403 passed, 3 skipped on 4 Dec 2026, including three processes started together on an empty database |
-| Manifests | `kustomize build` and `kubeconform -strict` (Kubernetes 1.31.0) accept `base`, `overlays/kind` and `overlays/ollama` (11, 24, 26 resources) |
+| Tests on SQLite | 307 passed, 4 skipped on 4 Dec 2026 (three Kafka integration tests, one PostgreSQL-only test) |
+| Tests on PostgreSQL 16 | 429 passed, 3 skipped on 4 Dec 2026, including three processes started together on an empty database |
+| Manifests | `kustomize build` and `kubeconform -strict` (Kubernetes 1.31.0) accept `base`, `overlays/kind` and `overlays/ollama` (12, 25, 27 resources after the HorizontalPodAutoscaler; 11, 24, 26 at revision 9) |
 | Monitoring files | `promtool` accepts the rules and the configuration; the exposition parses with the Prometheus parser |
 | Workflows and scripts | `actionlint`, `yamllint`, `shellcheck`: no findings. No workflow has run on GitHub |
 | Image | Built and started on a locally assembled Python 3.13 base (the sandbox cannot pull images); not built on `python:3.12-slim` |

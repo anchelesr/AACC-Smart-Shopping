@@ -18,6 +18,7 @@ from .advice import Constraints, advise
 from .catalog import current_offers, find_alternatives, lowest_offer
 from .core import ModeReader
 from .db import open_database
+from .sci import IdleBaseline
 from .energy import CarbonMonitor, ControlledFeed, EnergyFeed, SimulatedFeed, age_minutes, iso
 from .forecast import FORECAST_MAX_AGE, ForecastWorker, ModelEvaluator, ModelRegistry, daily_series, evidence_for, forecast_for
 from .importer import ImportService
@@ -204,6 +205,7 @@ class Application:
         self.mode_reader = ModeReader(self.db, pull_seconds=mode_cache_seconds)
         if feed is None:
             feed = ControlledFeed(self.db) if feed_kind == "controlled" else SimulatedFeed()
+        self.idle = IdleBaseline()                       # estimated idle energy per pool, integrated at every scrape (sci.py)
         self.simulation = feed if isinstance(feed, ControlledFeed) else None     # operator-controlled signal (demonstration)
         self.monitor = CarbonMonitor(self.db, feed, self.metrics, self.clock)
         self.policy_store = PolicyStore(self.db, self.clock, initial_policy)
@@ -373,18 +375,31 @@ class Application:
         return {**out, "nodes": nodes, "target_pool": target, "fresh_within_s": fresh_s, "generated_at": iso(now)}
 
     def carbon(self) -> dict:
-        """Router decisions by mode and the ESTIMATED emissions per assistant answer and per forecast job (SCI-like, see docs/carbon-adaptation.md)."""
+        """Router decisions by mode and the ESTIMATED emissions, SCI and electricity cost per assistant answer and per forecast job
+        (see docs/carbon-adaptation.md, sections SCI and trade-offs)."""
+        from . import sci
         from .metrics import answer_gco2e_values, job_gco2e_values
         with self.lock:
             router = [{"mode": r[0] or "none", "route": r[1] or "none", "count": r[2]} for r in
                       self.db.execute("SELECT mode, route, COUNT(*) FROM traces GROUP BY mode, route ORDER BY mode, route")]
             answers, jobs = answer_gco2e_values(self.db), job_gco2e_values(self.db)
             kwh = self.db.execute("SELECT COALESCE(SUM(kwh),0) FROM job_log WHERE decision='run'").fetchone()[0]
+            cfg = sci.SciConfig.from_env()
+            job_units, answer_units = sci.job_units(self.db, cfg), sci.answer_units(self.db, cfg)
+            idle_w = self.idle.update(self.clock(), sci.ready_nodes_by_pool(self.db))
+            idle_kwh = dict(self.idle.kwh)
         def summary(vals):
             return {"n": len(vals), "total_gco2e": sum(vals), "average_gco2e": (sum(vals) / len(vals)) if vals else None}
-        return {"label": "ESTIMATE", "router": router,
-                "answers_by_mode": {m: summary(v) for m, v in sorted(answers.items())}, "jobs": {**summary(jobs), "total_kwh": kwh},
-                "notice": "ESTIMATE: configured energy factors times the simulated or measured carbon intensity; not a measurement."}
+        answers_by_mode = {m: summary(v) for m, v in sorted(answers.items())}
+        for m, units in answer_units.items():
+            answers_by_mode.setdefault(m, summary([]))
+            answers_by_mode[m].update({k: v for k, v in sci.summarize(units).items() if k not in ("n", "total_gco2e", "average_gco2e")})
+        jobs_summary = {**summary(jobs), "total_kwh": kwh, **{k: v for k, v in sci.summarize(job_units).items() if k not in ("n", "total_gco2e", "average_gco2e")}}
+        return {"label": "ESTIMATE", "router": router, "answers_by_mode": answers_by_mode, "jobs": jobs_summary,
+                "sci": {"formula": "SCI = (E x I + M) per R; R = one answer or one forecast job", **cfg.describe()},
+                "idle": {"label": "ESTIMATE", "power_w_by_pool": idle_w, "energy_kwh_since_start_by_pool": idle_kwh,
+                         "note": "Idle baseline of the ready nodes; reported separately and not added to the units."},
+                "notice": "ESTIMATE: configured energy factors times the simulated or measured carbon intensity, and the simulated electricity price; not a measurement."}
 
     def step(self) -> dict:
         """One pass of the whole control loop (single-process mode and `POST /ops/step`)."""

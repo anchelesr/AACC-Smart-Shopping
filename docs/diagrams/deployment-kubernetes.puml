@@ -30,10 +30,10 @@ cloud "Energy signal\nSIMULATED: PUT /ops/simulation\n(Electricity Maps adapter 
 
 node "Kubernetes cluster (kind), namespace shopping" {
   node "Pool standard (label energy-pool=standard)" as PS {
-    node "Deployment shopping-api\n2 replicas, Service shopping-api\nREST API, web UI, /ops, /metrics\ntolerates the taint, nodeSelector standard" as API
+    node "Deployment shopping-api\n1 to 3 replicas (HPA: CPU 70 %)\nService shopping-api\nREST API, web UI, /ops, /metrics\ntolerates the taint, nodeSelector standard" as API
     database "StatefulSet postgres (PostgreSQL 16)\nvolume claim, tolerates the taint" as DB
     node "Deployment prometheus\nrules, pod discovery (Role)" as Prom
-    node "Deployment grafana\nprovisioned dashboard (19 panels)" as Graf
+    node "Deployment grafana\nprovisioned dashboard (26 panels)" as Graf
   }
   node "Deployment shopping-controller (1 replica)\nCarbon Monitor, Policy Engine, Placement Controller\ntolerates the taint, ServiceAccount shopping-controller" as CTL
   node "Deployment shopping-worker (1 replica)\nJob Scheduler, Forecast Worker, Model Evaluator, Watch check\nNO toleration: the movable workload" as WK
@@ -41,6 +41,7 @@ node "Kubernetes cluster (kind), namespace shopping" {
   node "ClusterRole shopping-node-tainter\nget, list, patch on nodes only" as RBAC
   node "ConfigMap shopping-config\nSecrets shopping-ops, postgres, grafana-admin" as Cfg
 }
+node "metrics-server v0.7.2 (namespace kube-system)\nvendored, kind only: feeds the HorizontalPodAutoscaler\n--kubelet-insecure-tls, tolerates the taint" as MS
 node "Deployment ollama (overlays/ollama only)\nreal local models, no toleration" as OLL
 
 Browser --> API : HTTP
@@ -57,11 +58,12 @@ Prom ..> API : scrape /metrics
 Prom ..> WK : scrape /metrics
 Prom ..> CTL : scrape /metrics
 Graf --> Prom : PromQL
+MS ..> API : CPU readings (metrics API)
 CICD --> API : image tag (commit SHA),\nkubectl apply -k
 
 legend bottom
   Built from `kustomize build deploy/k8s/overlays/kind`: 3 Deployments of one image (api, worker, controller), 1 StatefulSet (PostgreSQL),
-  Prometheus and Grafana, the controller's RBAC, ConfigMap and Secrets. There is no Ingress (port-forward), no broker, no CronJob.
+  Prometheus and Grafana, the controller's RBAC, ConfigMap and Secrets, and the HorizontalPodAutoscaler of the API (metrics-server is applied separately to kube-system on kind). There is no Ingress (port-forward), no broker, no CronJob.
   The Placement Controller taints the non-target pool; the worker (and Ollama) have no toleration and move to the target pool
   (standard in GREEN, eco in AMBER, RED or when renewable energy is available). The eco pool and the signal are simulated.
   The mode and the policy live in the database and are read by every process; processes find each other's state through the database.

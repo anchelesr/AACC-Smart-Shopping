@@ -61,7 +61,7 @@ jobs:
           echo "$HOME/bin" >> "$GITHUB_PATH"
       - name: Build every overlay and validate it against the Kubernetes schema
         run: |
-          for o in base overlays/kind overlays/ollama; do
+          for o in base overlays/kind overlays/ollama overlays/kind/metrics-server; do
             echo "== $o"
             kustomize build "deploy/k8s/$o" | kubeconform -strict -summary -kubernetes-version "$K8S_SCHEMA_VERSION"
           done

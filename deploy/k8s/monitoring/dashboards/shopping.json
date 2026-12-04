@@ -6,7 +6,7 @@
  ],
  "timezone": "browser",
  "schemaVersion": 39,
- "version": 1,
+ "version": 2,
  "refresh": "10s",
  "time": {
   "from": "now-30m",
@@ -542,7 +542,7 @@
    "id": 13,
    "type": "timeseries",
    "title": "API latency p95 (s)",
-   "description": "Estimated from histogram buckets whose lowest upper bound is 5 ms: a value near 4.75 ms means that most requests finished within the first bucket (under 5 ms), not a precise measurement.",
+   "description": "p95 of the request latency from histogram buckets (all routes, and the route `GET /products/{id}/insights` that NFR-01 is defined for), with the SLO limit of 2 s (NFR-01: p95 <= 2.0 s at 20 requests/s). The lowest bucket bound is 5 ms: a value near 4.75 ms means that most requests finished within the first bucket, not a precise measurement.",
    "datasource": {
     "type": "prometheus",
     "uid": "prometheus"
@@ -562,13 +562,61 @@
      "expr": "histogram_quantile(0.95, sum by (le) (rate(shopping_http_request_duration_seconds_bucket{route!=\"/metrics\"}[1m])))",
      "legendFormat": "p95",
      "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "histogram_quantile(0.95, sum by (le) (rate(shopping_http_request_duration_seconds_bucket{route=\"/products/{id}/insights\"}[1m])))",
+     "legendFormat": "p95 insights (NFR-01)",
+     "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "vector(2)",
+     "legendFormat": "SLO limit (p95 <= 2 s)",
+     "refId": "B"
     }
    ],
    "fieldConfig": {
     "defaults": {
      "unit": "s"
     },
-    "overrides": []
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "SLO limit (p95 <= 2 s)"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "red"
+        }
+       },
+       {
+        "id": "custom.lineStyle",
+        "value": {
+         "fill": "dash",
+         "dash": [
+          10,
+          10
+         ]
+        }
+       },
+       {
+        "id": "custom.fillOpacity",
+        "value": 0
+       }
+      ]
+     }
+    ]
    },
    "options": {}
   },
@@ -804,6 +852,262 @@
      },
      "expr": "max by (mode) (shopping_assistant_estimated_gco2e_per_answer_count)",
      "legendFormat": "{{mode}}",
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "options": {}
+  },
+  {
+   "id": 20,
+   "type": "timeseries",
+   "title": "Error rate (5xx share)",
+   "description": "Share of requests that ended with a 5xx status (server errors) of all requests, per minute window. Empty while there is no traffic; the SLO tests expect 0.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 42,
+    "w": 6,
+    "h": 8
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum(rate(shopping_http_request_duration_seconds_count{route!=\"/metrics\",status=\"5xx\"}[1m])) / sum(rate(shopping_http_request_duration_seconds_count{route!=\"/metrics\"}[1m]))",
+     "legendFormat": "5xx share",
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit"
+    },
+    "overrides": []
+   },
+   "options": {}
+  },
+  {
+   "id": 21,
+   "type": "timeseries",
+   "title": "ESTIMATE: SCI per answer (gCO2e, average by mode)",
+   "description": "SCI = (E x I + M) per R with R = one assistant answer; M is the embodied carbon of the server shared by the time the answer took (assumed server figures). An estimate, not a measurement.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 6,
+    "y": 42,
+    "w": 6,
+    "h": 8
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max by (mode) (shopping_assistant_estimated_sci_gco2e_per_answer_sum) / max by (mode) (shopping_assistant_estimated_sci_gco2e_per_answer_count)",
+     "legendFormat": "{{mode}}",
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "options": {}
+  },
+  {
+   "id": 22,
+   "type": "timeseries",
+   "title": "ESTIMATE: SCI per forecast job (gCO2e)",
+   "description": "SCI = (E x I + M) per R with R = one forecast job; M is shared by the run time of the job (assumed server figures). Average and 95th percentile. An estimate, not a measurement.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 42,
+    "w": 6,
+    "h": 8
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max(shopping_forecast_job_estimated_sci_gco2e_sum) / max(shopping_forecast_job_estimated_sci_gco2e_count)",
+     "legendFormat": "average",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "histogram_quantile(0.95, max by (le) (shopping_forecast_job_estimated_sci_gco2e_bucket))",
+     "legendFormat": "95th percentile",
+     "refId": "B"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "options": {}
+  },
+  {
+   "id": 23,
+   "type": "timeseries",
+   "title": "ESTIMATE: electricity cost (EUR)",
+   "description": "Estimated kWh x the simulated electricity price at the time: total for forecast jobs and total for assistant answers by mode (not the fee of an external model). An estimate, not a measurement.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 18,
+    "y": 42,
+    "w": 6,
+    "h": 8
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max(shopping_job_estimated_electricity_cost_eur_total)",
+     "legendFormat": "forecast jobs (total)",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max by (mode) (shopping_assistant_estimated_electricity_cost_eur_per_answer_sum)",
+     "legendFormat": "answers {{mode}} (total)",
+     "refId": "B"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "options": {}
+  },
+  {
+   "id": 24,
+   "type": "timeseries",
+   "title": "ESTIMATE: idle power by pool (W)",
+   "description": "Estimated idle power of the ready nodes of each pool (ready nodes x assumed idle watts). Shown separately and not added to the SCI of any unit (idle baseline). An estimate, not a measurement.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 50,
+    "w": 8,
+    "h": 7
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max by (pool) (shopping_estimated_idle_power_watts)",
+     "legendFormat": "{{pool}}",
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "watt"
+    },
+    "overrides": []
+   },
+   "options": {}
+  },
+  {
+   "id": 25,
+   "type": "timeseries",
+   "title": "ESTIMATE: idle energy by pool since start (kWh)",
+   "description": "Estimated idle energy of the ready nodes since the process started (resets on restart). An estimate, not a measurement.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 50,
+    "w": 8,
+    "h": 7
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max by (pool) (shopping_estimated_idle_energy_kwh_total)",
+     "legendFormat": "{{pool}}",
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "options": {}
+  },
+  {
+   "id": 26,
+   "type": "timeseries",
+   "title": "ESTIMATE: embodied carbon charged per second (gCO2e/s)",
+   "description": "M per second of run time = embodied carbon of one server x share used / lifetime. Assumed hardware figures (see docs/carbon-adaptation.md, section SCI). An estimate, not a measurement.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 50,
+    "w": 8,
+    "h": 7
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max(shopping_sci_estimated_embodied_gco2e_per_second)",
+     "legendFormat": "M per second",
      "refId": "A"
     }
    ],

@@ -229,6 +229,10 @@ def test_ops_page_token_form_presets_and_estimates(server):
         expect(page.locator("#mode-badge")).to_have_text(mode, timeout=10000)
     expect(page.locator("#target-pool")).to_have_attribute("data-pool", "standard", timeout=10000)
     expect(page.locator("main")).to_contain_text("ESTIMATE")
+    # cost, SCI and idle power next to the emissions, each with the ESTIMATE label
+    expect(page.locator("#est-cost")).to_be_visible(); expect(page.locator("#est-sci-job")).to_be_visible()
+    assert page.locator("#est-cost").locator("xpath=..").inner_text().count("ESTIMATE") == 1 and page.locator(".idle-w").count() == 2
+    expect(page.locator(".idle-w[data-pool=standard]")).not_to_have_text("–")
     # forcing a mode by hand takes effect at once (the page runs a control step), removing it hands the decision back
     page.select_option("#o-mode", "RED"); page.click("#o-apply")
     expect(page.locator("#mode-badge")).to_have_text("RED", timeout=10000); expect(page.locator("main")).to_contain_text("forced by hand")

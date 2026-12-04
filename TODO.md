@@ -8,10 +8,11 @@ Smart Shopping advises whether to buy or wait for a laptop (price history, prese
 
 ## 2. Current Project Status
 
-- **Code and tests are in good shape:** on 4 Dec 2026, 287 tests pass on SQLite (4 skipped) and 403 on PostgreSQL 16 (3 Kafka tests skipped). Same numbers as README and `docs/implementation.md`; start of the final work: 258 / 351 ([baseline](docs/evidence/baseline-2026-12-03.txt); checks of the end: [final-checks-2026-12-04.txt](docs/evidence/final-checks-2026-12-04.txt)).
-- **Cluster, registry and GitHub have run (reported by the authors, 1 Dec 2026, screenshots held by the authors):** six green jobs of `ci-cd.yml` including the kind deployment and the smoke test; `demo-up.sh` on a local kind cluster; `demo-scenario.sh --auto` (worker moved to the eco pool and back); Prometheus 4/4 targets and 16 panels with data; Ollama image built and deployed. **Still open:** answers of a real model in the three modes (T010), the evidence file of `scripts/record-demo.sh` on kind, panels 17–19 and `/ops.html` on the cluster.
+- **Code and tests are in good shape:** on 4 Dec 2026, 307 tests pass on SQLite (4 skipped) and 429 on PostgreSQL 16 (3 Kafka tests skipped). Same numbers as README and `docs/implementation.md`; start of the final work: 258 / 351 ([baseline](docs/evidence/baseline-2026-12-03.txt); checks of the end: [final-checks-2026-12-04.txt](docs/evidence/final-checks-2026-12-04.txt)).
+- **Cluster, registry and GitHub have run (reported by the authors, 1 Dec 2026, screenshots held by the authors):** six green jobs of `ci-cd.yml` including the kind deployment and the smoke test; `demo-up.sh` on a local kind cluster; `demo-scenario.sh --auto` (worker moved to the eco pool and back); Prometheus 4/4 targets and 16 panels with data; Ollama image built and deployed. **Still open:** answers of a real model in the three modes (T010), the evidence file of `scripts/record-demo.sh` on kind, panels 17–26, the SLO line on panel 13, the HPA (`record-demo.sh --load`) and `/ops.html` on the cluster.
 - **The video is not recorded** and nothing has been submitted. The code is on GitHub (T001); the branch `final-submission` of 3 Dec 2026 still has to be pushed by the authors.
 - **Final work of 3 Dec 2026 (prompts 1–5, branch `final-submission`):** baseline evidence, rebuilt web UI with screenshots and a Playwright test, `/ops.html` operator page, SCI-like gCO2e metrics and Grafana panels, `scripts/record-demo.sh`, 4:45 video script and `docs/DEMO.md`, documentation reconciled with the code.
+- **Work of 4 Dec 2026 (branch `slo-sci-cost-hpa`):** SLO under load (`scripts/load.py`, SLO line and 5xx panel, `record-demo.sh --load`, local evidence `docs/evidence/slo-local-2026-12-04.txt`), ESTIMATED SCI per GSF S08 and electricity cost (metrics, `/ops.html`, Grafana panels 21 to 26, `docs/carbon-adaptation.md`), HorizontalPodAutoscaler for the API with a vendored metrics-server ([ADR-005](docs/adr/ADR-005.md)). **Open for the authors:** run `scripts/record-demo.sh --load` on kind and keep `docs/evidence/demo-<date>.txt` (it shows `kubectl get hpa` before and after and the SLO check on the cluster); the cluster results are not in the repository.
 - **Carbon claim (T012 DONE):** the default simulator window is now in the intensity trough (00:00–04:00 UTC): adaptive −9.5 % intensity at job start, −6.2 % per job; the old window is kept as counter-example scenario B (+0.7 % / +11.5 %). All values are simulated estimates.
 - **Authors' own items are open:** reflections in the AI usage log, the three-version comparison table, the unnamed NASA standard, review of the tool's unconfirmed decisions.
 - **Source conflicts:** resolved on 3 Dec 2026 by status notes in ADR-005, 009, 012, 013, 014, `docs/kubernetes-design.md` and the redrawn diagrams: CronJobs, Jobs, GitOps pull, Kafka in the cluster, OpenTelemetry and Kepler are not part of the final deployment. The official assignment (Teams screenshots) wins; the lecture PDFs in the project were not re-read for this plan.
@@ -25,8 +26,8 @@ Source of requirements R1–R7: the Teams assignment "Final Project submission".
 | R1 | File with GitHub repository link | IN PROGRESS | Code pushed (GitHub run seen 2026-12-01); `SUBMISSION.txt` has the URL; not submitted | T006 |
 | R2 | Running system (deployable and operable) | VERIFY | Image built and started on a local base; manifests build and validate; tests on two databases; deployed to a kind cluster in CI and smoke-tested (green 2026-12-01, screenshot); not yet run by hand | T003, T004, T017 |
 | R3 | CI/CD pipeline | VERIFY | `.github/workflows/ci-cd.yml`; `actionlint` clean; ran on GitHub: six jobs green on 2026-12-01 (screenshot); package and smoke artifact to confirm | T002 |
-| R4 | Observability and monitoring | DONE | `/metrics` (50 families), `deploy/k8s/monitoring` (10 rules, 16-panel dashboard); `promtool` and parser OK; scraped live on kind: 4/4 targets UP, 10 rules OK, 16 panels with data (2026-12-01, screenshots) | — |
-| R5 | Carbon metrics | VERIFY | Estimated energy/emissions in metrics; `docs/carbon-experiment.md` (reproducible); no measurement; default window in trough, counter-example kept (T012 done) | T018 |
+| R4 | Observability and monitoring | DONE | `/metrics` (64 families), `deploy/k8s/monitoring` (10 rules, 26-panel dashboard; panels 17 to 26 checked statically only); `promtool` and parser OK; scraped live on kind: 4/4 targets UP, 10 rules OK, 16 panels with data (2026-12-01, screenshots) | — |
+| R5 | Carbon metrics | VERIFY | Estimated energy/emissions in metrics; ESTIMATED SCI per answer and per job (GSF S08) and electricity cost (4 Dec 2026, `src/shopping/sci.py`); `docs/carbon-experiment.md` (reproducible); no measurement; default window in trough, counter-example kept (T012 done) | T018 |
 | R6a | Dynamic redeployment on Kubernetes | VERIFY | `KubernetesApiCluster` tested against a fake API; manifests: only worker and Ollama evictable; eviction and return of the worker asserted by the smoke test that passed in CI (2026-12-01, screenshot); logs and demo evidence not yet seen | T003, T004 |
 | R6b | Dynamic model exchange | VERIFY | `ModelByMode` and router tested with injected transport; no live Ollama | T010 |
 | R7 | Video ≤ 5 min proving the claims | TODO | `docs/video-script.md` written; no recording | T005 |
@@ -45,7 +46,7 @@ Source of requirements R1–R7: the Teams assignment "Final Project submission".
 - [x] **D04** Job Scheduler with leases, deadline that always wins, estimated kWh/gCO2e (`tests/test_forecast_scheduler.py`).
 - [x] **D05** Forecast worker, evaluator, model registry with fallback and pin (same file).
 - [x] **D06** LLM Gateway: guardrails, router, cache, memory, trace, review queue (`tests/test_llm_gateway.py`).
-- [x] **D07** PostgreSQL and SQLite back ends; whole suite on both (403 passed on PostgreSQL 16, 4 Dec 2026).
+- [x] **D07** PostgreSQL and SQLite back ends; whole suite on both (429 passed on PostgreSQL 16, 4 Dec 2026).
 - [x] **D08** Process roles `api|worker|controller|all`, three real processes on one PostgreSQL (`tests/test_roles_simulation.py`).
 - [x] **D09** `KubernetesApiCluster` over real HTTP against `tests/fake_k8s.py` (test double, not Kubernetes).
 - [x] **D10** Prometheus exposition parses with the official parser; rules and dashboard use only existing metrics (`tests/test_api.py`, `tests/test_k8s_manifests.py`).
@@ -121,7 +122,7 @@ Source of requirements R1–R7: the Teams assignment "Final Project submission".
 - **Steps:** [ ] `scripts/demo-up.sh --with-ollama` (needs internet and ~1.5 GB); [ ] confirm the base tag `ollama/ollama:0.9.6` exists, else change `OLLAMA_IMAGE`; [ ] ask the assistant in GREEN, AMBER, RED; [ ] read `/ops/traces`.
 - **Acceptance:** [ ] trace shows `local:qwen2.5:1.5b` in GREEN and `local:qwen2.5:0.5b` in AMBER, `TEMPLATE` with no model in RED; [ ] answers pass the output guardrail or are flagged honestly; [ ] Ollama pod moves with the worker.
 - **Verification:** trace output; if small models fail the guardrail often, record the rate (do not hide it).
-- **Sandbox evidence:** `kustomize build` + `kubeconform` of `overlays/ollama` (26 resources) and `overlays/kind` (24, unchanged) valid; models `qwen2.5:1.5b` (986 MB) and `qwen2.5:0.5b` (398 MB) exist in the Ollama library; mode→model mapping covered by `tests/test_llm_gateway.py`; new `scripts/ollama-evidence.sh` collects route/model/guardrail per answer and the failure count. **Not verified:** the Docker Hub tag `ollama/ollama:0.9.6` (not reachable from the sandbox), the build, the real answers, pod movement.
+- **Sandbox evidence:** `kustomize build` + `kubeconform` of `overlays/ollama` (26 resources at that time; 27 on 4 Dec 2026) and `overlays/kind` (24 at that time; 25 on 4 Dec 2026) valid; models `qwen2.5:1.5b` (986 MB) and `qwen2.5:0.5b` (398 MB) exist in the Ollama library; mode→model mapping covered by `tests/test_llm_gateway.py`; new `scripts/ollama-evidence.sh` collects route/model/guardrail per answer and the failure count. **Not verified:** the Docker Hub tag `ollama/ollama:0.9.6` (not reachable from the sandbox), the build, the real answers, pod movement.
 
 ### T011 — Verify Prometheus and Grafana on the live cluster
 - [x] **T011 completed**
@@ -175,7 +176,7 @@ Source of requirements R1–R7: the Teams assignment "Final Project submission".
 
 ### T018 — Replace "not verified" with evidence in the documents
 - [x] **T018 completed**
-- **Status:** DONE (3 Dec 2026: README, `docs/implementation.md`, `cicd.md`, `observability.md`, `verification-plan.md`, `sync-report.md`, `event-bus.md`, ADRs; remaining gaps listed there; the link to the green run and the real-model evidence are marked "bude doplnené") · **Effort:** M · **Files:** `docs/implementation.md` ("Not verified", status table), `README.md` status paragraph, `docs/cicd.md`, `docs/observability.md`, `docs/sync-report.md`, `docs/verification-plan.md` (V-10, V-09)
+- **Status:** DONE (3 Dec 2026: README, `docs/implementation.md`, `cicd.md`, `observability.md`, `verification-plan.md`, `sync-report.md`, `event-bus.md`, ADRs; remaining gaps listed there; the link to the green run and the real-model evidence are marked "to be added") · **Effort:** M · **Files:** `docs/implementation.md` ("Not verified", status table), `README.md` status paragraph, `docs/cicd.md`, `docs/observability.md`, `docs/sync-report.md`, `docs/verification-plan.md` (V-10, V-09)
 - **Depends on:** T002–T004, T010–T011
 - **Steps:** state only what was observed, with date and how; leave remaining gaps listed.
 - **Acceptance:** [ ] every "never run" sentence is either true or replaced by evidence; [ ] counts of tests match the last run.
@@ -190,7 +191,7 @@ Source of requirements R1–R7: the Teams assignment "Final Project submission".
 
 - [ ] **T020 Drift detection shapes (FR-20, V-12)** — TODO · L. `forecast.py`, `drift_checks`; implement sudden/gradual/incremental/recurring detection or reword FR-20 as not implemented. Acceptance: synthetic series of each shape detected by tests.
 - [ ] **T021 Golden set ≥ 30 cases (NFR-11, V-16) and router comparison (V-18)** — TODO · L. `tests/`, `llm/gateway.py`. Acceptance: groundedness rate reported; always-small vs always-large vs router compared on tokens, Wh, gCO2e, cost.
-- [ ] **T022 Load test (NFR-01, V-05)** — TODO · M. 20 RPS replay, p95 ≤ 2 s report; note single DB connection lock as a likely bottleneck.
+- [ ] **T022 Load test (NFR-01, V-05)** — PARTLY DONE · S left. `scripts/load.py` and a local run in GREEN and RED exist ([slo-local-2026-12-04.txt](docs/evidence/slo-local-2026-12-04.txt), one process, simulated cluster); the run on the cluster (`scripts/record-demo.sh --load`) is open for the authors; note the single DB connection lock as a likely bottleneck.
 - [ ] **T023 Availability probe (NFR-17, V-14)** — TODO · M. Probe `/health/ready` and one insights call per minute; report measured availability and repair time after killing a pod.
 - [x] **T024 Redraw `deployment-kubernetes` and `cicd-pipeline` diagrams** — DONE (3 Dec 2026; `c4-container` redrawn too; all 20 PlantUML files compile) · M. Was: They show CronJobs/Jobs/Kafka and GitOps pull; the manifests have three Deployments, no Kafka, push-based CI deploy. Acceptance: diagrams compile and agree with `deploy/k8s` and `ci-cd.yml`.
 - [x] **T025 Automated browser test of the frontend** — DONE (`tests/test_ui_e2e.py`, CI job `ui`) · M. Playwright, from the revision-8 manual run.
@@ -206,14 +207,14 @@ Source of requirements R1–R7: the Teams assignment "Final Project submission".
 - [ ] **T033** Persistent Prometheus storage, PostgreSQL backup, Grafana login (M).
 - [ ] **T034** Test Electricity Maps adapter with a real token (S).
 - [ ] **T035** Argo CD / GitOps pull as described in ADR-009, CronJobs for scheduler (L).
-- [ ] **T036** Market signals from public news (optional extension, `docs/market-signals.md`). Status VERIFY: implemented and unit-tested without network (51 market tests; the whole suite: 287 passed on SQLite, 403 on PostgreSQL, 4 Dec 2026); six topics, titles plus feed tags, description and hashtags; never run against the real feeds. Remaining: run once with `SHOPPING_MARKET_SCAN=on` on a machine with internet and check `/ops/market`; check feed licences and the BBC and NPR 1019 URLs; authors review the six-topic dictionary and the rule that tags/description only confirm; add `SHOPPING_MARKET_SCAN` to the deployment only after the cluster has internet access (S).
+- [ ] **T036** Market signals from public news (optional extension, `docs/market-signals.md`). Status VERIFY: implemented and unit-tested without network (51 market tests; the whole suite: 307 passed on SQLite, 428 on PostgreSQL, 4 Dec 2026); six topics, titles plus feed tags, description and hashtags; never run against the real feeds. Remaining: run once with `SHOPPING_MARKET_SCAN=on` on a machine with internet and check `/ops/market`; check feed licences and the BBC and NPR 1019 URLs; authors review the six-topic dictionary and the rule that tags/description only confirm; add `SHOPPING_MARKET_SCAN` to the deployment only after the cluster has internet access (S).
 
 ## 9. Testing and Validation
 
 | Check | Command or evidence | Status |
 |---|---|---|
-| Unit and API tests, SQLite | `python -m pytest -q` (287 passed, 4 skipped on 4 Dec 2026; with `kustomize` on PATH) | DONE |
-| Tests on PostgreSQL | `SHOPPING_TEST_POSTGRES=<throw-away db> python -m pytest -q` (403 passed, 3 skipped on 4 Dec 2026) | DONE |
+| Unit and API tests, SQLite | `python -m pytest -q` (307 passed, 4 skipped on 4 Dec 2026; with `kustomize` on PATH) | DONE |
+| Tests on PostgreSQL | `SHOPPING_TEST_POSTGRES=<throw-away db> python -m pytest -q` (429 passed, 3 skipped on 4 Dec 2026) | DONE |
 | Manifests | `kustomize build deploy/k8s/overlays/ollama \| kubeconform -strict -kubernetes-version 1.31.0` | DONE |
 | Prometheus files | `promtool check rules deploy/k8s/monitoring/rules.yml` | DONE |
 | Workflow syntax | `actionlint .github/workflows/*.yml` | DONE |
@@ -223,7 +224,7 @@ Source of requirements R1–R7: the Teams assignment "Final Project submission".
 | Model exchange | `/ops/traces` in GREEN, AMBER, RED | TODO (T010) |
 | Live monitoring | Prometheus targets and rules, Grafana panels; screenshots 2026-12-01 | DONE (T011) |
 | Carbon experiment | `python scripts/carbon_experiment.py` + diff | DONE; T012 decided (window 00:00–04:00) |
-| Load, availability, drift, golden set | V-05, V-14, V-12, V-16/V-18 | TODO (P2) |
+| Load, availability, drift, golden set | V-05, V-14, V-12, V-16/V-18 | V-05: local run done, cluster run open; the others TODO (P2) |
 
 ## 10. Documentation and Presentation
 

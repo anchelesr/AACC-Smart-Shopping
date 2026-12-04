@@ -11,7 +11,7 @@
 8. `SE4AI_Requirements_Structuring_V720.pdf`: functional versus non-functional requirements.
 9. `session-4.html`, "Kubernetes: Deployments and Services" and related virtualization materials.
 
-10. Student lecture notes "Poznámky ACC", sessions 1 to 7 (67 pages, supplied by the authors in revision 3): energy awareness and placement, publish-subscribe and Kafka, Prometheus, Grafana and tracing, availability and consistency, data engineering, deployment of ML systems, LLM harness and routing, C4 and 4+1 views, CI practice. The notes are secondary material; they contain at least one numeric error (availability per year), which we corrected, and they name tools (Electricity Maps, Kepler, CodeCarbon, Kafka, Prometheus, Grafana, OpenTelemetry) that we cite only as named there. Their "group project" and "exam" parts were not included in the file.
+10. Student lecture notes (Slovak title "Poznámky ACC", i.e. "ACC notes"), sessions 1 to 7 (67 pages, supplied by the authors in revision 3): energy awareness and placement, publish-subscribe and Kafka, Prometheus, Grafana and tracing, availability and consistency, data engineering, deployment of ML systems, LLM harness and routing, C4 and 4+1 views, CI practice. The notes are secondary material; they contain at least one numeric error (availability per year), which we corrected, and they name tools (Electricity Maps, Kepler, CodeCarbon, Kafka, Prometheus, Grafana, OpenTelemetry) that we cite only as named there. Their "group project" and "exam" parts were not included in the file.
 
 **Works quoted in the course slides and used here only through them:**
 - Huyen, C., *Building A Generative AI Platform*, 2024 (model gateway, router, caching, guardrails).

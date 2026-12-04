@@ -1,6 +1,6 @@
 # From zero to a recorded video
 
-> **Status:** the script `scripts/record-demo.sh`, the operator page on a real cluster and Grafana panels 17 to 19 have **not yet been run on a real kind cluster**; this guide describes what the code does, not observed results. Durations below are estimates, not measurements; replace them with the values from your first run.
+> **Status:** the script `scripts/record-demo.sh`, the operator page on a real cluster and Grafana panels 17 to 26, `--load` and the HorizontalPodAutoscaler have **not yet been run on a real kind cluster**; this guide describes what the code does, not observed results. Durations below are estimates, not measurements; replace them with the values from your first run.
 
 Target: a video of at most 5 minutes (script: [video-script.md](video-script.md)). The energy signal is simulated and the emissions are estimates; the script says so on screen.
 
@@ -18,9 +18,10 @@ Target: a video of at most 5 minutes (script: [video-script.md](video-script.md)
 ## 2. Rehearse (once)
 
 1. Run `bash scripts/record-demo.sh` (Windows PowerShell: `.\scripts\record-demo.ps1`). It checks the tools and names exactly what is missing, builds the image, creates the kind cluster, deploys, waits for Ready, opens the port-forwards and runs GREEN, RED, GREEN. The first run takes several minutes (estimate).
-2. At the end it prints `[PASS]` or `[FAIL]` for: worker moved to the eco pool, worker returned, assistant route changed, metrics in Prometheus. All four must be PASS. The unedited output is in `docs/evidence/demo-<date>.txt` (a later run on the same day overwrites it); commit it.
+2. At the end it prints `[PASS]` or `[FAIL]` for: worker moved to the eco pool, worker returned, assistant route changed, metrics in Prometheus. All four must be PASS. With `--load` it also prints `SLO p95 holds in RED`, and on a cluster the check `autoscaler shopping-api reports a CPU reading`, which is SKIP (not FAIL) when metrics-server has not produced a reading yet. The unedited output is in `docs/evidence/demo-<date>.txt` (a later run on the same day overwrites it); commit it.
 3. Optional, real models: `bash scripts/record-demo.sh --with-ollama` (downloads the models once; it writes `docs/evidence/demo-ollama-<date>.txt` and `docs/evidence/ollama-<date>.txt`, not `demo-<date>.txt`). Without it the assistant answers with the stand-in model: do not call that a language model.
 4. Quick check without a cluster: `bash scripts/record-demo.sh --local` (pods do not move; those checks show SKIP).
+5. Optional, SLO and autoscaling: `bash scripts/record-demo.sh --load` also runs `scripts/load.py` during the RED phase (default 20 requests/s for 60 s; `LOAD_RPS` and `LOAD_SECONDS` change it) and checks `[PASS] SLO p95 holds in RED` (p95 <= 2 s, NFR-01: the p95 of the `insights` route and of the whole mix must be within the limit and at most 1 % of the answers may be errors; the mix includes the catalogue and the assistant, which NFR-01 excludes, and sends about half of the 20 requests/s to `insights`). On a cluster it prints `kubectl get hpa` before, during and after the load, so that the replica count of `shopping-api` (1 to 3, CPU 70 %) can be read. The script applies the vendored metrics-server (`deploy/k8s/overlays/kind/metrics-server`, kube-system) and waits for it. Whether the autoscaler adds a replica depends on the CPU of your machine: if the CPU stays below 70 % the count stays at 1, and that is a valid result. `kubectl port-forward` sends all requests to one API pod, so extra replicas do not take load in this setup (see [ADR-005](adr/ADR-005.md)). Without a cluster, `scripts/slo-local.sh` writes `docs/evidence/slo-local-<date>.txt` (one local process, GREEN and RED).
 
 ## 3. Arrange the screen
 

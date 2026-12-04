@@ -15,7 +15,9 @@ import threading
 from datetime import datetime
 from typing import Iterable, Optional
 
-BUCKETS = (0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0)
+from . import sci
+
+BUCKETS = (0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.0, 2.5, 5.0)      # 2.0 s is the p95 limit of the SLO (NFR-01)
 MODES = ("GREEN", "AMBER", "RED")
 POOLS = ("standard", "eco")
 JOB_STATES = ("queued", "running", "done", "failed")
@@ -90,6 +92,9 @@ class Exposition:
 
 
 ANSWER_GCO2E_BUCKETS = (0.001, 0.005, 0.01, 0.02, 0.05, 0.1, 0.25, 0.5, 1.0)
+JOB_SCI_BUCKETS = (0.0001, 0.001, 0.01, 0.1, 0.5, 1.0, 2.0, 5.0, 10.0, 50.0)
+ANSWER_SCI_BUCKETS = (0.0001, 0.001, 0.005, 0.01, 0.02, 0.05, 0.1, 0.25, 0.5, 1.0)
+ANSWER_COST_BUCKETS = (1e-7, 1e-6, 5e-6, 1e-5, 2e-5, 5e-5, 1e-4, 5e-4, 1e-3)      # EUR of electricity per answer
 JOB_GCO2E_BUCKETS = (0.5, 1.0, 2.0, 3.0, 5.0, 10.0, 20.0, 50.0)
 
 
@@ -199,6 +204,28 @@ def render(app, http: Optional[Histogram] = None) -> str:
 
         x.histogram("shopping_forecast_job_estimated_gco2e", "ESTIMATED gCO2e per forecast job (functional unit: one job; configured power x duration x carbon intensity).",
                     JOB_GCO2E_BUCKETS, {(): job_gco2e_values(app.db)})
+
+        # ---- ESTIMATED SCI per functional unit, electricity cost and idle baseline (sci.py; docs/carbon-adaptation.md, section SCI)
+        cfg = sci.SciConfig.from_env()
+        jobs_u, answers_u = sci.job_units(app.db, cfg), sci.answer_units(app.db, cfg)
+        x.add("shopping_sci_estimated_embodied_gco2e_per_second", "gauge",
+              "ESTIMATED embodied carbon charged per second of run time (assumed server figures: SHOPPING_EMBODIED_KGCO2E, SHOPPING_HARDWARE_LIFETIME_YEARS, SHOPPING_RESOURCE_SHARE).",
+              [({}, cfg.embodied_g_per_second)])
+        x.histogram("shopping_forecast_job_estimated_sci_gco2e", "ESTIMATED SCI per forecast job in gCO2e (R = one job): (E x I + M) per job, M shared by run time.",
+                    JOB_SCI_BUCKETS, {(): [u["sci_gco2e"] for u in jobs_u]})
+        x.histogram("shopping_assistant_estimated_sci_gco2e_per_answer", "ESTIMATED SCI per assistant answer in gCO2e (R = one answer): (E x I + M) per answer, M shared by run time.",
+                    ANSWER_SCI_BUCKETS, {(("mode", m),): [u["sci_gco2e"] for u in v] for m, v in sorted(answers_u.items())})
+        x.add("shopping_job_estimated_electricity_cost_eur_total", "counter", "ESTIMATED electricity cost of forecast jobs in EUR (estimated kWh x simulated price at the start of each job).",
+              [({}, sum(u["cost_eur"] for u in jobs_u if u["cost_eur"] is not None))])
+        x.histogram("shopping_assistant_estimated_electricity_cost_eur_per_answer", "ESTIMATED electricity cost per assistant answer in EUR (estimated kWh x simulated price); not the fee of an external model.",
+                    ANSWER_COST_BUCKETS, {(("mode", m),): [u["cost_eur"] for u in v if u["cost_eur"] is not None] for m, v in sorted(answers_u.items())})
+        idle = getattr(app, "idle", None)
+        if idle is not None:
+            watts = idle.update(now, sci.ready_nodes_by_pool(app.db))
+            x.add("shopping_estimated_idle_power_watts", "gauge", "ESTIMATED idle power of the ready nodes by pool (nodes x assumed idle watts). Not added to any functional unit.",
+                  [({"pool": p}, w) for p, w in sorted(watts.items())])
+            x.add("shopping_estimated_idle_energy_kwh_total", "counter", "ESTIMATED idle energy of the ready nodes by pool since this process started (kept separate from the units; use increase()).",
+                  [({"pool": p}, v) for p, v in sorted(idle.kwh.items())])
 
         # ---- assistant (LLM gateway)
         x.add("shopping_router_decisions_total", "counter", "Assistant router decisions by route and mode.",

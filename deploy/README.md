@@ -6,7 +6,7 @@ Everything here is for a **local demonstration cluster** (kind) and a CI deploym
 
 | Component | Kubernetes object | Node pool | Evicted by the energy taint? |
 | --- | --- | --- | --- |
-| Shopper API and page (2 replicas) | Deployment `shopping-api` | standard | no (tolerates `energy-role`) |
+| Shopper API and page (1 to 3 replicas, HorizontalPodAutoscaler on CPU 70 %) | Deployment `shopping-api` + `HorizontalPodAutoscaler` | standard | no (tolerates `energy-role`) |
 | Carbon Monitor, Policy Engine, Placement Controller (1 replica) | Deployment `shopping-controller` + ServiceAccount | any | no (tolerates the taint it sets) |
 | Forecast worker | Deployment `shopping-worker` | **either** | **yes**: no toleration, no node selector |
 | Local model runtime (optional) | Deployment `ollama` | **either** | **yes** |
@@ -25,6 +25,8 @@ scripts/demo-up.sh --with-ollama   # additionally a real local model runtime (do
 scripts/ollama-evidence.sh          # after --with-ollama: asks the assistant in GREEN, AMBER and RED, prints route/model/guardrail per answer (ollama-evidence.txt)
 scripts/smoke.sh                   # automated check, ends with SMOKE TEST PASSED
 scripts/demo-scenario.sh           # the demonstration for the video
+scripts/record-demo.sh --load      # GREEN-RED-GREEN with load.py in RED (SLO check) and `kubectl get hpa` before and after
+scripts/slo-local.sh               # SLO under load against one local process (no cluster), writes docs/evidence/slo-local-<date>.txt
 scripts/demo-down.sh
 ```
 
@@ -37,11 +39,12 @@ Dockerfile                          application image (one image, role chosen by
 deploy/k8s/base                     API, worker, controller, PostgreSQL, RBAC, configuration (no secrets)
 deploy/k8s/monitoring               Prometheus (configuration, alert rules), Grafana (provisioned dashboard)
 deploy/k8s/overlays/kind            demonstration values: controlled signal, short intervals, generated demo secrets
+deploy/k8s/overlays/kind/metrics-server   vendored, pinned metrics-server for the HorizontalPodAutoscaler (kube-system; applied by demo-up.sh and record-demo.sh, not part of the overlay because that one sets the namespace)
 deploy/k8s/overlays/ollama          kind overlay + Ollama and the model settings
 deploy/kind/kind-config.yaml        control plane + one standard and one eco worker
 deploy/ollama/Dockerfile            Ollama with the models baked in
 deploy/kafka, docker-compose.yml    optional Kafka event bus (not part of the Kubernetes demonstration)
-scripts/                            demo-up, demo-down, smoke, demo-scenario, ollama-evidence, carbon_experiment
+scripts/                            demo-up, demo-down, smoke, demo-scenario, record-demo, ollama-evidence, carbon_experiment, load, slo-local
 ```
 
 ## Your own cluster

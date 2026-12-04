@@ -39,6 +39,7 @@ def main():
                 u.call("POST", "/ops/step", None, ops=True)
                 expect(page.locator("#mode-badge")).to_have_text(mode, timeout=10000)
                 page.wait_for_timeout(3200)
+                page.wait_for_selector("#toast", state="hidden", timeout=10000)      # the notification would cover a table in the picture
                 page.screenshot(path=str(u.OUT / f"ops-{mode.lower()}.png"), full_page=True); print("saved ops", mode)
             browser.close()
     finally:

@@ -1,0 +1,17 @@
+# Horizontal autoscaling of the shopper API on CPU (autoscaling/v2). Needs a metrics API (metrics-server): managed clusters have one,
+# the kind overlay brings its own (deploy/k8s/overlays/kind/metrics-server). Without it the autoscaler stays idle and the API keeps one replica.
+# The scaling is NOT mode-aware: it follows load only (ADR-005). The API pods tolerate the energy taint and stay on the standard pool.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: shopping-api
+  labels: {app.kubernetes.io/name: shopping-api, app.kubernetes.io/part-of: shopping}
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: shopping-api}
+  minReplicas: 1
+  maxReplicas: 3
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: 70}      # of the CPU request of the container (50m), see api.yaml

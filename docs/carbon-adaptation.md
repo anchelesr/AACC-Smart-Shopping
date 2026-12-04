@@ -91,27 +91,63 @@ Policy defaults live in Git (ConfigMap) and seed the first policy version. At ru
 
 For jobs we need a documented power estimate (a configured average power per worker and pool class) or a measurement if available (Kepler for pods, CodeCarbon for Python jobs; see [Observability](observability.md)). For assistant calls the energy is an **estimated value** derived from tokens and a configured factor per model class; the factor is an assumption to be calibrated and is reported as such. The estimate covers server-side compute, not laptop manufacturing or shipping. Energy savings and lower grid intensity are separate effects: shifting a fixed job can reduce emissions or cost even if energy stays the same, while retries, evictions and extra runtime can cancel the benefit.
 
-### SCI-like metric per answer and per forecast job
+### SCI per answer and per forecast job
 
-The project reports an **SCI-like** intensity in the sense of the Green Software Foundation's Software Carbon Intensity, `SCI = ((E x I) + M) per R`, restricted to what the application can estimate. It is not a certified SCI score.
+The project reports an **estimated Software Carbon Intensity** in the sense of the Green Software Foundation (SCI specification; the course session S08 gives the order *boundary, then R, then E, then I, then M*). It follows the specification's formula but it is **not a certified SCI score**: every input is configured, assumed or simulated. Code: `src/shopping/sci.py`; metrics: `src/shopping/metrics.py`.
+
+```latex
+\mathrm{SCI} = \frac{(E \cdot I) + M}{R}
+\qquad
+M = TE \cdot \frac{TS}{TL} \cdot \frac{RS}{TR}
+```
+
+with `E` the energy of one functional unit in kWh, `I` the carbon intensity in gCO2e/kWh, `M` the embodied carbon of the hardware charged to the unit in gCO2e, `R` the functional unit, `TE` the total embodied carbon of one server, `TL` its lifetime, `TS` the time the unit ran, and `RS / TR` the share of the server that the process uses. Because `R` is one answer or one job, the SCI is simply `E x I + M` per unit.
+
+**Boundary and functional unit (S08: boundary first, then R)**
 
 | Item | Assistant answer | Forecast job |
 |---|---|---|
 | Functional unit R | one answer of the assistant | one forecast job run by the scheduler |
-| E (energy) | `(tokens_in + tokens_out) x wh_per_token / 1000` kWh, with `wh_per_token = 0.0004` Wh (configured assumption); the router assumes `tokens_out = MAX_OUT_TOKENS` (220), so the value is an upper bound | `POWER_W[pool] x duration_s / 3,600,000` kWh with `POWER_W` = 65 W (standard) or 45 W (eco), assumed average power |
-| I (intensity) | location-based carbon intensity of the signal at the time of the answer (gCO2e/kWh) | same, at the time of the run |
-| M (embodied) | not included (0) | not included (0) |
-| Result | `est_gco2e` stored with the router decision and returned by `/assistant/ask` (shown in the user banner) | `job_log.gco2e` |
+| Boundary in space | server-side compute of the model call: the gateway, the small local model (the large external model has no estimate and is left out) | server-side compute of the worker pod for the job |
+| Boundary in time | from the call of the router to the end of the answer (`latency_ms`) | from the start of the job to its end (`duration_s`, or `SHOPPING_JOB_ASSUMED_SECONDS` if set, the same time basis the scheduler uses for its energy) |
+| Excluded | the shopper's device, network transfer, the web tier, the database, monitoring, **the idle baseline of the nodes** (reported separately, see below), training of the models | the same |
+| E (energy) | `(tokens_in + tokens_out) x wh_per_token / 1000` kWh, `wh_per_token = 0.0004` Wh (configured assumption); the router assumes `tokens_out = 220`, so the value is an upper bound; template, cache and refused answers call no model: E = 0 | `POWER_W[pool] x duration_s / 3,600,000` kWh, `POWER_W` = 65 W (standard) or 45 W (eco), assumed average power of a worker |
+| I (intensity) | location-based intensity of the signal when the answer was made (simulated unless a real feed is configured) | the same, at the time of the run |
+| M (embodied) | `TE x (TS / TL) x (RS / TR)` with TS = the latency of the answer | the same with TS = the run time of the job |
+| Stored result | `est_gco2e` (`E x I`) with the router decision; the metric adds M | `job_log.gco2e` (`E x I`); the metric adds M |
 
-Special cases for answers: TEMPLATE, CACHE and REFUSED answers call no model and count as 0 gCO2e; an answer from an external model, or one made while the intensity is unknown, has no estimate and is left out of the metric rather than counted as 0.
+**Embodied carbon M (configuration).** `TE`, `TL` and `RS / TR` are environment variables with defaults that are documented here:
 
-**Measurement boundary.** Server-side compute of the model call or the forecast job only. Excluded: the shopper's device, network transfer, the web tier, database, monitoring, idle power of nodes, embodied emissions (hardware manufacturing), and the training of the models.
+| Variable | Default | Meaning and source |
+|---|---|---|
+| `SHOPPING_EMBODIED_KGCO2E` | 4300 | Embodied carbon of one server (`TE`). Source: Dell PowerEdge R740 full life cycle assessment, manufacturing stage 4,288 kgCO2e (EU), [Full_LCA_Dell_R740.pdf](https://www.delltechnologies.com/asset/en-us/products/servers/technical-support/Full_LCA_Dell_R740.pdf) (opened 4 December 2026; the total over the life is 8,617 kgCO2e). That configuration is storage heavy (8 x 3.84 TB SSD), so the default is on the high side for a small server. |
+| `SHOPPING_HARDWARE_LIFETIME_YEARS` | 4 | Lifetime `TL`; the same Dell assessment uses four years. |
+| `SHOPPING_RESOURCE_SHARE` | 0.05 | Share `RS / TR` of one server used by one of our processes. **An assumption, not measured**; capped at 1. |
 
-**What is an estimate.** All of it. The power and per-token factors are assumptions, tokens are the router's pre-call figures, and the intensity comes from the (simulated or configured) signal, not from a meter. The values are therefore labelled ESTIMATE in the user banner, on `/ops.html`, in `/ops/carbon` and in the dashboard, and they are suitable for comparing modes and showing the direction of the adaptation, not for reporting absolute emissions. A calibration with Kepler or CodeCarbon (see [Observability](observability.md)) would replace the assumed factors.
+With these defaults `M` is 4.3e6 g x 0.05 / (4 x 365.25 x 86,400 s) = about 0.0017 gCO2e per second of run time. Invalid or non-positive values fall back to the defaults. The gauge `shopping_sci_estimated_embodied_gco2e_per_second` shows the value in use.
 
-**Metrics.** `shopping_assistant_estimated_gco2e_per_answer{mode}` and `shopping_forecast_job_estimated_gco2e` are histograms (`_bucket`, `_sum`, `_count`) derived from the database, so every pod exposes the same values; dashboards combine pods with `max`, not `sum`. The Grafana panels "ESTIMATE: gCO2e per assistant answer" and "ESTIMATE: gCO2e per forecast job" use the average (`_sum / _count`) and the 95th percentile.
+**Idle baseline (separate, subtracted from the units).** A ready node draws power whether or not a unit runs on it. The SCI of a unit should contain only what the software causes, which is why S08 says to *subtract the idle baseline*: adding it to every answer or job would make the figure depend on how many units share the node, and would reward idleness elsewhere. The idle baseline is therefore **not** added to E. It is reported on its own, per pool: `shopping_estimated_idle_power_watts{pool}` (ready nodes x assumed idle power: `SHOPPING_IDLE_POWER_W_STANDARD`, default 30 W, and `SHOPPING_IDLE_POWER_W_ECO`, default 20 W, both assumptions) and `shopping_estimated_idle_energy_kwh_total{pool}` (integrated over time inside each process at every scrape or call of `/ops/carbon`; it resets when the process restarts, so use `increase()`; every pod integrates its own, so the values of pods differ and the panel `max by (pool)` shows the pod that has run longest). The ready nodes are those that the Placement Controller reports from the (real or simulated) cluster. The idle energy is useful to see what moving work to the eco pool does *not* save: the node that is left behind still idles.
 
-**Operator view.** `/ops.html` (operator token entered in a form, never in the URL) shows the simulated signal, mode, reason, policy version, override, target pool, the latest Placement Controller decisions, the node and pool of the worker pod (from heartbeats written by the worker and controller into the database, so no RBAC for pods is needed), scheduler decisions, router decisions by mode, the active forecast model and the estimates above; it refreshes every 2.5 s. Endpoints: `GET /ops/runtime`, `GET /ops/carbon`.
+**What is an estimate and what is a measurement.** Nothing in the SCI is measured. E is a configured power or token factor times a duration, I is a simulated or configured signal, `TE`, `TL` and the resource share are assumptions with the source named above, and the idle power is assumed. All values are labelled ESTIMATE: the metric names contain `estimated`, the panels start with "ESTIMATE:", and `/ops.html` and `/ops/carbon` show an ESTIMATE label. They are suitable for comparing modes and for showing the direction of the adaptation, not for reporting absolute emissions. A calibration with Kepler or CodeCarbon (see [Observability](observability.md)) would replace the assumed power factors; CodeCarbon does not measure outside the process it runs in, so it cannot replace them for the cluster.
+
+**Metrics.** `shopping_assistant_estimated_gco2e_per_answer{mode}` and `shopping_forecast_job_estimated_gco2e` (energy x intensity, without M); `shopping_assistant_estimated_sci_gco2e_per_answer{mode}` and `shopping_forecast_job_estimated_sci_gco2e` (SCI, with M); `shopping_assistant_estimated_electricity_cost_eur_per_answer{mode}` and `shopping_job_estimated_electricity_cost_eur_total` (cost, next section). The histograms have `_bucket`, `_sum` and `_count` and are derived from the database, so every pod exposes the same values; dashboards combine pods with `max`, not `sum`. Panels: "ESTIMATE: SCI per answer (gCO2e, average by mode)", "ESTIMATE: SCI per forecast job (gCO2e)", "ESTIMATE: electricity cost (EUR)", "ESTIMATE: idle power by pool (W)". The first estimate (`E x I`) keeps its panels.
+
+### Cost and the trade-off between energy, emissions, cost and latency
+
+**Cost estimate.** `cost_EUR = estimated kWh x simulated electricity price in force when the unit ran` (the newest valid signal sample not later than the unit). Jobs: `shopping_job_estimated_electricity_cost_eur_total` (counter). Answers: `shopping_assistant_estimated_electricity_cost_eur_per_answer{mode}` (histogram, so the average by mode is `_sum / _count`). It is the electricity only; the fee of an external model (`est_cost_eur`, used by the router's cost cap) is a different figure and is not mixed in. A unit without a price sample has no cost and is left out, not counted as 0. `/ops.html` shows the cost of the jobs and the average cost and SCI per answer beside the emissions, each with the ESTIMATE label.
+
+**Trade-off (criterion "sustainability trade-offs").** The four quantities do not move together, and the modes choose between them on purpose:
+
+| | GREEN | AMBER | RED |
+| --- | --- | --- | --- |
+| Energy | the most: all due jobs run, a small model answers | less: fewer concurrent jobs, small model only for valuable questions | the least extra: jobs wait for their deadline, answers come from templates or the cache (no model, E = 0) |
+| Emissions | low per kWh, so more work is acceptable | work moves towards cleaner moments | the dirtiest energy is avoided, but only for work that can wait; the embodied part M does not disappear (the server exists anyway) |
+| Cost | low price: the same work costs least | medium | the price is high, so skipped work saves the most money |
+| Latency and quality | the best: full answers, forecasts fresh | forecasts may be up to half a deadline window old | the price of saving: simplified answers and forecasts as old as the deadline allows; the shopper path itself is never slowed |
+
+Cheap energy can be dirty and clean energy can be expensive, which is why both signals decide and the more restrictive one wins. Shifting a fixed job changes emissions and cost but not energy; retries and evictions can cancel the benefit; the idle baseline of the node stays. The API latency (SLO p95 at most 2 s) must hold in every mode: it was checked under load in GREEN and RED ([slo-local evidence](evidence/slo-local-2026-12-04.txt), a local run, not the cluster; the cluster run is `scripts/record-demo.sh --load`).
+
+**Operator view.** `/ops.html` (operator token entered in a form, never in the URL) shows the simulated signal, mode, reason, policy version, override, target pool, the latest Placement Controller decisions, the node and pool of the worker pod (from heartbeats written by the worker and controller into the database, so no RBAC for pods is needed), scheduler decisions, router decisions by mode, the active forecast model and the estimates above (energy, emissions, SCI, electricity cost and the idle power of the pools, each with an ESTIMATE label); it refreshes every 2.5 s. Endpoints: `GET /ops/runtime`, `GET /ops/carbon`.
 
 ## Evaluation plan (NFR-10)
 

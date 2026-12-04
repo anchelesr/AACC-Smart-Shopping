@@ -96,7 +96,7 @@ The shortlist (FR-06) is kept in the browser and has no endpoint. The price watc
 | PUT | `/ops/model/active` | Pin or roll back the active forecast model. |
 | GET | `/ops/placement` | Current placement target and the latest placement decisions. |
 | GET | `/ops/runtime` | Worker and controller pods with node, pool and heartbeat age (from the database, no pod RBAC), and the node pools. |
-| GET | `/ops/carbon` | Router decisions by mode and ESTIMATED gCO2e per answer by mode and per forecast job. |
+| GET | `/ops/carbon` | Router decisions by mode and ESTIMATED gCO2e per answer by mode and per forecast job; since 4 Dec 2026 also the ESTIMATED SCI per answer and per job (`average_sci_gco2e`, block `sci` with the hardware assumptions), the estimated electricity cost (`total_cost_eur`, `average_cost_eur`, `cost_samples`) and the idle baseline per pool (block `idle`). All values are ESTIMATES. |
 | GET | `/ops/drift` | Latest drift checks and live forecast error per model. |
 
 ### Operational endpoints

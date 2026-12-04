@@ -5,7 +5,7 @@ metadata:
   name: shopping-api
   labels: {app.kubernetes.io/name: shopping-api, app.kubernetes.io/part-of: shopping}
 spec:
-  replicas: 2
+  # no `replicas`: the HorizontalPodAutoscaler (hpa.yaml, 1 to 3) owns the replica count; a fixed value here would be reset by every apply
   selector:
     matchLabels: {app.kubernetes.io/name: shopping-api}
   template:

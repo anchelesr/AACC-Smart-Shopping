@@ -23,9 +23,12 @@ kind load docker-image shopping:dev --name shopping
 
 echo "== deploying"
 if [ "$OLLAMA" = 1 ]; then kubectl apply -k deploy/k8s/overlays/ollama; else kubectl apply -k deploy/k8s/overlays/kind; fi
+echo "== metrics-server for the autoscaler (kube-system; kind only)"
+kubectl apply -k deploy/k8s/overlays/kind/metrics-server
 kubectl -n shopping rollout status statefulset/postgres --timeout=300s
 for d in shopping-api shopping-worker shopping-controller prometheus grafana; do kubectl -n shopping rollout status "deploy/$d" --timeout=300s; done
 [ "$OLLAMA" = 1 ] && kubectl -n shopping rollout status deploy/ollama --timeout=600s
+kubectl -n kube-system rollout status deploy/metrics-server --timeout=180s || echo "(metrics-server is not Ready: the autoscaler shows <unknown> until it is)"
 
 cat <<'MSG'
 

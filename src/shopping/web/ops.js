@@ -180,11 +180,19 @@ function assistantCard(carbon) {
   const j = carbon.jobs;
   return card(T("AI assistant and energy use", "AI asistent a spotreba energie"),
     h("p", { class: "muted" }, T("How the assistant answered in each mode. A fixed text calls no AI model, so it uses no extra energy.", "Ako asistent odpovedal v jednotlivých režimoch. Pevný text nevolá AI model, takže nespotrebuje energiu navyše.")),
-    table([T("Mode", "Režim"), ...Object.keys(ROUTES).map((r) => ROUTES[r]()), h("span", {}, T("avg gCO2e per answer ", "priem. gCO2e na odpoveď "), est())], modes.map((m) => h("tr", {}, h("td", {}, h("span", { class: "badge " + m }, m)), Object.keys(ROUTES).map((r) => h("td", { class: "num" }, count(m, r))),
-      h("td", { class: "num" }, carbon.answers_by_mode[m] ? sci(carbon.answers_by_mode[m].average_gco2e) : "–")))),
+    table([T("Mode", "Režim"), ...Object.keys(ROUTES).map((r) => ROUTES[r]())],
+      modes.map((m) => h("tr", {}, h("td", {}, h("span", { class: "badge " + m }, m)), Object.keys(ROUTES).map((r) => h("td", { class: "num" }, count(m, r)))))),
+    h("p", { class: "muted" }, T("Estimated per answer, average by mode:", "Odhad na odpoveď, priemer podľa režimu:")),
+    table([T("Mode", "Režim"), h("span", {}, T("gCO2e ", "gCO2e "), est()), h("span", {}, T("SCI gCO2e ", "SCI gCO2e "), est()), h("span", {}, T("cost EUR ", "cena EUR "), est())],
+      modes.map((m) => { const a = carbon.answers_by_mode[m]; return h("tr", {}, h("td", {}, h("span", { class: "badge " + m }, m)),
+        h("td", { class: "num" }, a ? sci(a.average_gco2e) : "–"), h("td", { class: "num answer-sci", "data-mode": m }, a ? sci(a.average_sci_gco2e) : "–"), h("td", { class: "num answer-cost", "data-mode": m }, a ? sci(a.average_cost_eur) : "–")); })),
     h("div", { class: "row" }, h("span", { class: "chip" }, h("b", {}, T("Forecast jobs run", "Spustené predpovede")), h("span", {}, j.n)),
       h("span", { class: "chip" }, h("b", {}, T("Energy of jobs (kWh)", "Energia úloh (kWh)")), h("span", { id: "est-kwh" }, sci(j.total_kwh))),
-      h("span", { class: "chip" }, h("b", {}, T("Emissions of jobs (gCO2e)", "Emisie úloh (gCO2e)")), h("span", {}, sci(j.total_gco2e)), est())),
+      h("span", { class: "chip" }, h("b", {}, T("Emissions of jobs (gCO2e)", "Emisie úloh (gCO2e)")), h("span", {}, sci(j.total_gco2e)), est()),
+      h("span", { class: "chip" }, h("b", {}, T("Cost of jobs (EUR)", "Cena úloh (EUR)")), h("span", { id: "est-cost" }, sci(j.total_cost_eur)), est()),
+      h("span", { class: "chip" }, h("b", {}, T("SCI per job (gCO2e)", "SCI na úlohu (gCO2e)")), h("span", { id: "est-sci-job" }, sci(j.average_sci_gco2e)), est())),
+    h("p", { class: "muted" }, T("Cost = estimated energy x the simulated electricity price. SCI adds the share of the server's manufacturing carbon (assumed figures) to the emissions of one answer or one job; the idle power of the servers is reported separately.", "Cena = odhadovaná energia × simulovaná cena elektriny. SCI pripočíta k emisiám jednej odpovede alebo úlohy podiel emisií z výroby servera (predpokladané hodnoty); voľnobeh serverov sa uvádza zvlášť.")),
+    carbon.idle ? h("div", { class: "row" }, ...["standard", "eco"].map((pool) => h("span", { class: "chip" }, h("b", {}, T("Idle power, ", "Voľnobeh, ") + pool + " (W)"), h("span", { class: "idle-w", "data-pool": pool }, sci(carbon.idle.power_w_by_pool[pool])), est()))) : "",
     h("p", { class: "muted" }, carbon.notice));
 }
 
