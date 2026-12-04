@@ -24,7 +24,7 @@ bash scripts/record-demo.sh [--load-in-cluster]         # kind cluster, GREEN-RE
 | Carbon, SCI, cost | Estimated gCO2e, SCI (GSF S08) and electricity cost per answer (model + API overhead) and per job; idle baseline separate; carbon experiment reproducible (diff empty). Nothing is measured | [carbon-adaptation.md](docs/carbon-adaptation.md), [carbon-experiment.md](docs/carbon-experiment.md) |
 | Model exchange | Router and `ModelByMode` tested; without `--with-ollama` the "model" is a stand-in (a template), not a language model; real model answers: **to be added** | [ai-architecture.md](docs/ai-architecture.md) |
 | Not in the deployment | GitOps, Kafka in the cluster, CronJobs, OpenTelemetry, Kepler (reasons in the ADRs) | [adr/](docs/adr/) |
-| Video and Teams submission | **to be added** (one unedited recording of the script run) | [video-script.md](docs/video-script.md) |
+| Video and Teams submission | No video is submitted: the behaviour (GREEN, RED, GREEN; worker move; autoscaling under load) is shown in a live demo at the presentation on 5 Dec 2026. The unedited output of the cluster runs is in the evidence files. Submitted in Teams on 4 Dec 2026 | [demo-2026-12-04-193149.txt](docs/evidence/demo-2026-12-04-193149.txt), [demo-2026-12-04.txt](docs/evidence/demo-2026-12-04.txt), [LIVE-DEMO.md](docs/LIVE-DEMO.md) |
 
 ## Documents
 

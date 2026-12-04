@@ -14,7 +14,7 @@ The course expects every exercise to be done with documented AI use: the prompt,
 | Checks done on the output | All PlantUML files of revision 2 (twelve at that time) compile and were rendered and inspected; message numbers quoted in the text were compared with the rendered sequences; identifiers (FR, NFR, ASUC, ADR) were cross-checked between documents; the documentation workflow logic was run locally on good and broken diagrams. |
 | Corrections made during the work | A component-diagram layout that was unreadable was redrawn with assembly connectors; a clipped message in a sequence was fixed; an inconsistency between the deployment view and the component model for the evaluation job was resolved; a claim about dependency direction was corrected. |
 | Checks the authors still need to do | Whether the thresholds, windows and intervals are acceptable; which candidate forecast model to use; whether the in-scope features fit the available time; whether the wording matches the authors' own understanding; whether every statement can be defended in the oral presentation. |
-| Reflection (what suited AI, what did not) | Authors to complete. |
+| Reflection (what suited AI, what did not) | See [Author reflections](#author-reflections) at the end of this file. |
 
 ## Entry 1b - Revision 3: integration of the lecture notes (25 November 2026)
 
@@ -26,7 +26,7 @@ The course expects every exercise to be done with documented AI use: the prompt,
 | What AI produced | Three new documents (data engineering, observability, distribution and dependability), ADR-011 to ADR-015 with status "proposed", the Placement Controller, Event Bus and Local Model Runtime in the component model, ASUC-04c, two C4 views, new requirements FR-18 to FR-20 and NFR-17 to NFR-20, and changes in the existing documents. |
 | Checks done on the output | Syntax check of all PlantUML files; identifiers and links compared across documents; message numbers in the text compared with the sequences; availability arithmetic recomputed (one claim in the notes was wrong and was corrected). |
 | Open for the authors | Confirm or change ADR-011, ADR-013 and ADR-014; the price thresholds (0.20 and 0.30 EUR/kWh) are demonstration values; whether to keep the event bus and the eco-pool simulation within the available time; reflection on what worked. |
-| Reflection (what suited AI, what did not) | Authors to complete. |
+| Reflection (what suited AI, what did not) | See [Author reflections](#author-reflections) at the end of this file. |
 
 ## Entry 1c - Revision 4: router, harness, agent, stakeholders, traceability (25 November 2026)
 
@@ -38,7 +38,7 @@ The course expects every exercise to be done with documented AI use: the prompt,
 | What AI produced | Router rules with value score and cost estimate, harness map, ADR-015 (rewritten) and ADR-016, stakeholder table with priorities and conflict rules, test identifiers, the evidence table and the signal-change table, new metrics. |
 | Checks done on the output | Syntax of the PlantUML files, links, identifier coverage (every requirement has a test), and consistency between documents. |
 | Open for the authors | Check that the stakeholder priorities and the router numbers (value points, V of at least 1, 2 and 3, half of the budget for the large model) match your judgement; they are demonstration values. Reflection on what worked. |
-| Reflection (what suited AI, what did not) | Authors to complete. |
+| Reflection (what suited AI, what did not) | See [Author reflections](#author-reflections) at the end of this file. |
 
 ## Entry 1d - Revision 5: a working event bus (25 November 2026)
 
@@ -51,7 +51,7 @@ The course expects every exercise to be done with documented AI use: the prompt,
 | Checks done on the output | 30 automated tests pass; the YAML files parse; a test compares the topics in the deployment files with those in the code. |
 | What could not be checked | No container runtime and no access to the Kafka image in the environment, so nothing was run against a real broker. The environment variables of the broker follow the documented settings of the `apache/kafka` image and have to be confirmed by running it. |
 | Open for the authors | Run the compose file, the demonstration and the integration tests; record the result in the verification plan (V-11). Decide whether a single broker is enough for the demonstration. Reflection. |
-| Reflection (what suited AI, what did not) | Authors to complete. |
+| Reflection (what suited AI, what did not) | See [Author reflections](#author-reflections) at the end of this file. |
 
 ## Entry 1e - Revision 6: synchronisation with supplied diagrams (25 November 2026)
 
@@ -62,7 +62,7 @@ The course expects every exercise to be done with documented AI use: the prompt,
 | What AI produced | The audit and decisions in `sync-report.md`, ADR-017, advice, catalog and watch code with tests, two supplementary sequences, changes to six diagrams and to the documents. |
 | Checks done on the output | 68 automated tests pass, all diagrams compile and were rendered and inspected, links and identifiers were cross-checked, message numbers were recomputed. |
 | Decisions the tool made and the authors must confirm | Server-side watch (ADR-017); keeping the project's behaviour for an unavailable carbon signal; brand list as the only "preference"; no claim about NASA standards because none was identified. |
-| Reflection (what suited AI, what did not) | Authors to complete. |
+| Reflection (what suited AI, what did not) | See [Author reflections](#author-reflections) at the end of this file. |
 
 ## Entry 1f - Revision 7: replacement of the diagrams (25 November 2026)
 
@@ -73,7 +73,7 @@ The course expects every exercise to be done with documented AI use: the prompt,
 | What AI produced | The nine PlantUML diagrams `01` to `09`, the generator of the use-case figure, the edits of the documents and `sync-report.md` (section "Revision 7"). |
 | Checks done on the output | Syntax check of all PlantUML files, rendering and visual inspection of the images, message numbers in the text recomputed from the sources, links checked. The use-case figure was inspected visually only. |
 | Decisions the tool made and the authors must confirm | The three detailed carbon sequences are kept next to the new overview; the content of the new use-case figure (four use cases in four bands, two extensions of UC2); the new sequences are condensed and omit telemetry calls. |
-| Reflection (what suited AI, what did not) | Authors to complete. |
+| Reflection (what suited AI, what did not) | See [Author reflections](#author-reflections) at the end of this file. |
 
 ## Entry 2 - Comparison required by the course
 
@@ -101,7 +101,7 @@ Authors to complete: the tool, model and prompts used for the first revision, if
 | What was checked by running | The test suite on SQLite and on a real PostgreSQL 16 server, the application over HTTP, and the frontend once in Chromium. Not run: Kafka integration tests, manifests, GitHub workflows, the `kubectl` and model HTTP adapters against real systems. |
 | Decisions the tool took (candidate, concurrency, stand-in model, in-process cache, operator token confirmed by the authors on 25 November 2026; the rest not yet reviewed) | The forecast candidate (damped Holt, [ADR-008](adr/ADR-008.md) addendum); concurrency as jobs started per tick; a deterministic stand-in instead of a language model as the default local model; in-process cache and memory; one static operator token; the sixteen differences in [implementation status](implementation.md). |
 | Errors found and fixed during the work | A deferral clock of the optional backfill was reset by the mandatory daily import (found by a test, fixed); test expectations that assumed parallel job execution were corrected after the behaviour was reviewed; a repeated identical deferral flooded the job log (deduplicated). |
-| Reflection | Authors to complete: what the tool did well and badly, what had to be corrected, and what was changed by hand. |
+| Reflection | See [Author reflections](#author-reflections) at the end of this file. |
 
 ## Entry 5 - Revision 9: final project, deployment and operation (25 November 2026)
 
@@ -115,7 +115,7 @@ Authors to complete: the tool, model and prompts used for the first revision, if
 | Decisions the tool took without confirmation | Roles as separate Deployments instead of Jobs and CronJobs; the worker as the movable workload; metrics derived from the database at scrape time; a demonstration-only controllable signal; the model names `qwen2.5:1.5b` and `qwen2.5:0.5b`; moving `postgres.yaml`; reporting the experiment for two traces. The authors have not reviewed these. |
 | Errors found and fixed during the work | See the sync report: a thread-bound event store (fixed), a shadowed function (fixed), an experiment that first compared different numbers of jobs and mixed the effect of timing with the assumed pool power (reported separately now), a start time of the experiment before the last seeded observation (fixed). |
 | Finding that is unfavourable to the design | The former default simulator had its renewable window on the carbon peak, so the adaptive scheduler emitted about 11 % more per job than immediate execution (0.7 % higher carbon intensity at job start). It was reported, not hidden, and fixed in T012 by moving the default window into the trough (00:00 to 04:00); the old window stays in the experiment as scenario B, a counter-example. |
-| Reflection | Authors to complete: what the tool did well and badly, what had to be corrected, and what was changed by hand. |
+| Reflection | See [Author reflections](#author-reflections) at the end of this file. |
 
 
 ## Entry 6 - Final work before submission (1 to 4 December 2026)
@@ -130,7 +130,7 @@ Authors to complete: the tool, model and prompts used for the first revision, if
 | What was not checked | `scripts/record-demo.sh` and `record-demo.ps1` on a real kind cluster, Docker and Windows (no Docker or Windows in the tool's environment; the authors run them); the new Grafana panels and `/ops.html` on a cluster; answers of a real model through Ollama; the GitHub push (the tool had no access to the repository, so changes were delivered as archives that the authors applied). The screenshots of the operator page come from a simulated cluster. |
 | Decisions the tool took | Worker location shown from database heartbeats instead of the Kubernetes API (no new RBAC for pods); the estimate of gCO2e per answer uses the router's pre-call token estimate, which is an upper bound; documents say "observed by the authors, screenshot held by the authors" for evidence that the tool did not see itself; ADR statuses were set from the implementation and still need the authors' confirmation; no new PDF was generated. |
 | Errors found and fixed during the work | Several defects of the new UI found by looking at screenshots (unrendered list items, overlapping chart labels, a stale alert counter, wrong time zone of database times); a dry-run check of the recording script that failed because a repeated question was answered from the cache (different questions are used now); documents that said "never run" while the authors had observed the runs. |
-| Reflection | Authors to complete: what the tool did well and badly, what had to be corrected, and what was changed by hand. |
+| Reflection | See [Author reflections](#author-reflections) at the end of this file. |
 
 ## Entry 7 - SLO under load, estimated SCI, electricity cost and autoscaling (4 December 2026)
 
@@ -144,7 +144,7 @@ Authors to complete: the tool, model and prompts used for the first revision, if
 | What was not checked | The tool's environment has no Docker or kind, so it could not run the HorizontalPodAutoscaler, the metrics-server and the load on a cluster, and it did not see the new Grafana panels in a real Grafana or the real embodied-carbon figures of any hardware. The authors ran `scripts/record-demo.sh --load` on their kind cluster on 4 December 2026 (all checks PASS, 1 to 2 API replicas) and committed [demo-2026-12-04.txt](evidence/demo-2026-12-04.txt). |
 | Decisions the tool took | The embodied carbon of a server (default 4,300 kgCO2e over 4 years, 5 % share of one server for the running process) is an assumption taken from a manufacturer's life-cycle assessment of one server model and is configurable by environment variables; the idle baseline (30 W standard, 20 W eco) is an assumption and is not added to any unit; the electricity price of a unit is looked up from the stored simulated samples by time (no scheduler change); the SLO verdict of `load.py` requires the p95 of the insights route (NFR-01) and of the whole mix to be within 2 s and at most 1 % errors; the HPA owns the replica count (the fixed `replicas` of the API was removed) and does not depend on the operating mode (reasons in ADR-005); metrics-server is vendored and pinned, applied from a separate directory because the kind overlay sets a namespace. |
 | Errors found and fixed during the work | Found by the tool itself: a missing closing quote and helper functions defined after their first use in `record-demo.sh`; a documentation edit that removed the paragraph "Operator view" (restored from git); the kustomize namespace transformer of the kind overlay would have moved the metrics-server out of `kube-system` (it is a separate directory now); a table on the operator page that was wider than its card, seen on the screenshots (split into two tables). Found by an independent review of the documentation against the code: a wrong metric-family count, stale counts of tests, panels and resources, a load verdict that ignored errors and the insights route of NFR-01 (the verdict now requires both and at most 1 % errors), the claim that the mixed load is "stricter" than NFR-01 (false: removed), two overclaims about the cluster, a wrong `--help` range. The uploaded ZIP named in the prompt did not exist in the session, so the repository was compared with the tool's own copy (identical apart from stale diagram files on GitHub). |
-| Reflection | Authors to complete: what the tool did well and badly, what had to be corrected, and what was changed by hand. |
+| Reflection | See [Author reflections](#author-reflections) at the end of this file. |
 
 ## Entry 8 - Audit fixes, live-demo material and final report (4 December 2026)
 
@@ -158,4 +158,12 @@ Authors to complete: the tool, model and prompts used for the first revision, if
 | What was not checked | The tool has no Docker or kind. The authors then ran `record-demo.sh --load-in-cluster` (4 Dec 2026, 19:31, after a rollout restart so that all pods used the new image): 9 of 9 checks PASS, evidence `demo-2026-12-04-193149.txt`. **Not yet run on the cluster:** the rendering of the new Grafana panel and of the operator scenarios in a browser. The API-overhead figures rest on two assumptions (65 W, share 0.25) that are not measured. |
 | Decisions the tool took | The Job calls the Service on port 80 (the Service port), not 8080; the in-cluster load is 40 requests/s for 180 s with a 30 s ramp (twice the NFR-01 rate so that one pod exceeds its CPU request; long enough for a replica to start); the mode tile reads the controller pod only; the existing `*_per_answer` histogram keeps the model component and the SCI histogram carries the total; the README keeps the "Who did what" table. |
 | Errors found and fixed during the work | Found by the tool: a metric helper that built a wrong field name for the cost component (caught by a test); a CI path for the new kustomization that pointed outside the manifests directory. |
-| Reflection | Authors to complete: what the tool did well and badly, what had to be corrected, and what was changed by hand. |
+| Reflection | See [Author reflections](#author-reflections) at the end of this file. |
+
+## Author reflections
+
+### Angelika Rischáneková
+
+Working with AI on this project was a positive experience. The assistant always listened to what I needed, explained things patiently, and whenever I got stuck and did not know how to continue, it proposed a concrete next step, for example how to structure the architecture, how to test a change or how to prove the behaviour on the Kubernetes cluster. Thanks to this support I was able to finish a project of this scope; without it I would not have managed to build it on my own.
+
+What I had to watch: the AI produced more documentation than a reader needs, so it had to be shortened, and in a few places the documents described a result before the evidence file existed in the repository. I therefore checked every claim against the code and the evidence files, ran the tests and the demo script myself, and only kept what I could explain and verify.

@@ -83,6 +83,6 @@ On 4 December (19:31) the cluster run with `--load-in-cluster` passed 9 of 9 che
 
 - All signals, prices and laptop data are simulated and every threshold is a demonstration value; the eco pool is an ordinary node.
 - Energy, emissions, SCI and cost are estimates from assumed factors (power per pool, Wh per token, embodied carbon, API share); they compare modes and show the direction of the adaptation, not absolute emissions.
-- The load through a port-forward reaches one pod only; the in-cluster run has to be repeated and committed before the autoscaling claim is complete.
+- The first cluster load (16:50) went through a port-forward to one pod. The in-cluster Job run (19:31, `docs/evidence/demo-2026-12-04-193149.txt`) went through the Service and was served by four API pods; the autoscaler went from two to three replicas during that load (three replicas were left over from the previous run, so it did not start from one).
 - Without Ollama no language model answers; Kafka, GitOps, CronJobs, OpenTelemetry and Kepler are not part of the deployment; the Electricity Maps adapter exists but was never run with a real token.
 - A complete database outage is not covered; the performance, freshness and availability targets are test criteria, not results beyond the runs listed above.
