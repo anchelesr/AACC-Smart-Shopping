@@ -13,8 +13,8 @@ Smart Shopping pomáha rozhodnúť, či si laptop kúpiť hneď, alebo počkať.
 
 | Area | State | Evidence |
 | --- | --- | --- |
-| Automated tests (this run, 3 Dec 2026) | SQLite: **266 passed, 4 skipped** (3 Kafka tests need a broker, 1 needs PostgreSQL). PostgreSQL 16: **364 passed, 3 skipped** (Kafka). Browser tests need Playwright and are skipped without it | [baseline-2026-12-03.txt](docs/evidence/baseline-2026-12-03.txt) (start of the final work: 258 / 351), `python -m pytest -q` |
-| Kubernetes manifests | `kustomize build` + `kubeconform -strict` (Kubernetes 1.31): base 11, `overlays/kind` 24, `overlays/ollama` 26, monitoring 10 resources, all valid | [baseline-2026-12-03.txt](docs/evidence/baseline-2026-12-03.txt) |
+| Automated tests (this run, 4 Dec 2026) | SQLite: **287 passed, 4 skipped** (3 Kafka tests need a broker, 1 needs PostgreSQL). PostgreSQL 16: **403 passed, 3 skipped** (Kafka). Browser tests need Playwright and are skipped without it | [final-checks-2026-12-04.txt](docs/evidence/final-checks-2026-12-04.txt) (start of the final work: 258 / 351, [baseline](docs/evidence/baseline-2026-12-03.txt)), `python -m pytest -q` |
+| Kubernetes manifests | `kustomize build` + `kubeconform -strict` (Kubernetes 1.31): base 11, `overlays/kind` 24, `overlays/ollama` 26, monitoring 10 resources, all valid | [final-checks-2026-12-04.txt](docs/evidence/final-checks-2026-12-04.txt) |
 | CI/CD on GitHub | Six jobs of `ci-cd.yml` green on 1 Dec 2026, including the deployment to kind with the smoke test (reported by the authors, screenshot held by the authors). Link to the exact run: **bude doplnené** (all runs: https://github.com/anchelesr/AACC-Smart-Shopping/actions) | [cicd.md](docs/cicd.md) |
 | Cluster, monitoring | Observed by the authors on a local kind cluster on 1 Dec 2026: Prometheus 4 of 4 targets up, 10 rules loaded, 16 panels with data (screenshots held by the authors). Panels 17 to 19 (gCO2e per answer and per job) were added afterwards and were checked statically only | [observability.md](docs/observability.md) |
 | Dynamic redeployment | The smoke test in CI asserts that the worker leaves a tainted pool and returns, and `demo-scenario.sh --auto` on a local kind cluster showed the worker moving to the eco pool and back (both 1 Dec, reported by the authors). The recording script `scripts/record-demo.sh` writes a dated evidence file `docs/evidence/demo-<date>.txt`: **bude doplnené** after the authors' run | [DEMO.md](docs/DEMO.md) |
@@ -131,7 +131,7 @@ PYTHONPATH=src python scripts/carbon_experiment.py   # adaptive against immediat
 
 Open the page of the running application (`http://127.0.0.1:8080`). The shopper needs no knowledge of the API; the language can be switched between Slovak and English (SK/EN) at any time, and the energy banner under the title shows the current operating mode on every page. The screenshots below are produced by `python scripts/ui_screenshots.py` (Playwright, headless Chromium) from the running application; the energy signal in them is **simulated** (set with `PUT /ops/simulation`), the prices are synthetic and the energy and emission figures are estimates.
 
-1. **Catalogue.** Search by brand or model, filter by brand and a price range, and by specifications (RAM, SSD, screen size, weight, battery, rating, number of USB and USB-C ports, graphics type, refresh rate, operating system, touchscreen, SD reader, HDMI); sort by price, name, rating or RAM. Each card shows the best offer, the number of shops and the age of the price. Tick up to three laptops to compare them.
+1. **Catalogue.** Search by brand or model, filter by brand and a price range, and by specifications (RAM, SSD, screen size, weight, battery, rating, number of USB and USB-C ports, graphics type, refresh rate, operating system, touchscreen, SD reader, HDMI); sort by price, name, rating or RAM. Each card shows the best offer, the number of shops and the age of the price. Tick up to six laptops to compare them.
 
    ![Catalogue in GREEN mode](docs/evidence/ui/green-1-catalog.png)
 
@@ -179,6 +179,7 @@ The complete set (GREEN and RED, every screen, desktop and phone) is in [docs/ev
 | [015](docs/adr/ADR-015.md) | Route each assistant request by value and cost; small local model, large external model (accepted) |
 | [016](docs/adr/ADR-016.md) | No autonomous agent: a fixed, bounded workflow (accepted) |
 | [017](docs/adr/ADR-017.md) | Server-side price watch under a pseudonymous device identifier (accepted, implemented as an isolated module; authors' confirmation pending) |
+| [018](docs/adr/ADR-018.md) | Synthetic specifications and simulated market events instead of a live product or price feed (accepted, implemented) |
 
 ## Documents
 

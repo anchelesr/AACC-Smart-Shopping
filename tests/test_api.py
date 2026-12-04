@@ -283,5 +283,7 @@ def test_demo_defaults_use_the_controllable_signal_and_an_immediate_policy(monke
     try:
         assert app.simulation is not None and app.policy_store.current()[1].dwell_minutes == 0
         assert len(app.service.list_products()) == 18 and app.service.list_products()[0]["specs"] is not None
+        assert app.db.execute("SELECT COUNT(*) FROM forecast_jobs WHERE status='done'").fetchone()[0] == 18   # forecasts exist whatever the hour of the daily wave
+        assert not app.simulation.state()["active"]                                                          # the temporary start signal was removed
     finally:
         app.db.close()

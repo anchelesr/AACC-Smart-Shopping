@@ -8,7 +8,7 @@ Smart Shopping advises whether to buy or wait for a laptop (price history, prese
 
 ## 2. Current Project Status
 
-- **Code and tests are in good shape:** on 3 Dec 2026, 266 tests pass on SQLite (4 skipped) and 364 on PostgreSQL 16 (3 Kafka tests skipped). Same numbers as README and `docs/implementation.md`; start of the final work: 258 / 351 ([baseline](docs/evidence/baseline-2026-12-03.txt)).
+- **Code and tests are in good shape:** on 4 Dec 2026, 287 tests pass on SQLite (4 skipped) and 403 on PostgreSQL 16 (3 Kafka tests skipped). Same numbers as README and `docs/implementation.md`; start of the final work: 258 / 351 ([baseline](docs/evidence/baseline-2026-12-03.txt); checks of the end: [final-checks-2026-12-04.txt](docs/evidence/final-checks-2026-12-04.txt)).
 - **Cluster, registry and GitHub have run (reported by the authors, 1 Dec 2026, screenshots held by the authors):** six green jobs of `ci-cd.yml` including the kind deployment and the smoke test; `demo-up.sh` on a local kind cluster; `demo-scenario.sh --auto` (worker moved to the eco pool and back); Prometheus 4/4 targets and 16 panels with data; Ollama image built and deployed. **Still open:** answers of a real model in the three modes (T010), the evidence file of `scripts/record-demo.sh` on kind, panels 17–19 and `/ops.html` on the cluster.
 - **The video is not recorded** and nothing has been submitted. The code is on GitHub (T001); the branch `final-submission` of 3 Dec 2026 still has to be pushed by the authors.
 - **Final work of 3 Dec 2026 (prompts 1–5, branch `final-submission`):** baseline evidence, rebuilt web UI with screenshots and a Playwright test, `/ops.html` operator page, SCI-like gCO2e metrics and Grafana panels, `scripts/record-demo.sh`, 4:45 video script and `docs/DEMO.md`, documentation reconciled with the code.
@@ -33,7 +33,7 @@ Source of requirements R1–R7: the Teams assignment "Final Project submission".
 | C1 | Project specification | DONE | `docs/project-specification.md` | — |
 | C2 | Significant use cases | DONE | `docs/significant-use-cases.md` | — |
 | C3 | UML use-case, sequence, component models (PlantUML) | DONE (see T024) | 9 diagrams `docs/diagrams`; compile check of rev 7 | T024, T028 |
-| C4 | Architecture decisions | DONE | ADR-001 to ADR-017; ADR-011, 013, 014, 017 still "proposed" | T013 |
+| C4 | Architecture decisions | DONE | ADR-001 to ADR-018 (all set to Accepted from the implementation; the authors' confirmation of 015–018 is pending) | T013 |
 | C5 | Documented AI use with prompt, model, reflection | IN PROGRESS | `docs/ai-usage-log.md`; reflections "Authors to complete" | T014 |
 | C6 | Three-version comparison (no AI / AI / improved prompt) | TODO | Table empty | T015 |
 
@@ -45,7 +45,7 @@ Source of requirements R1–R7: the Teams assignment "Final Project submission".
 - [x] **D04** Job Scheduler with leases, deadline that always wins, estimated kWh/gCO2e (`tests/test_forecast_scheduler.py`).
 - [x] **D05** Forecast worker, evaluator, model registry with fallback and pin (same file).
 - [x] **D06** LLM Gateway: guardrails, router, cache, memory, trace, review queue (`tests/test_llm_gateway.py`).
-- [x] **D07** PostgreSQL and SQLite back ends; whole suite on both (364 passed on PostgreSQL 16, 3 Dec 2026).
+- [x] **D07** PostgreSQL and SQLite back ends; whole suite on both (403 passed on PostgreSQL 16, 4 Dec 2026).
 - [x] **D08** Process roles `api|worker|controller|all`, three real processes on one PostgreSQL (`tests/test_roles_simulation.py`).
 - [x] **D09** `KubernetesApiCluster` over real HTTP against `tests/fake_k8s.py` (test double, not Kubernetes).
 - [x] **D10** Prometheus exposition parses with the official parser; rules and dashboard use only existing metrics (`tests/test_api.py`, `tests/test_k8s_manifests.py`).
@@ -206,14 +206,14 @@ Source of requirements R1–R7: the Teams assignment "Final Project submission".
 - [ ] **T033** Persistent Prometheus storage, PostgreSQL backup, Grafana login (M).
 - [ ] **T034** Test Electricity Maps adapter with a real token (S).
 - [ ] **T035** Argo CD / GitOps pull as described in ADR-009, CronJobs for scheduler (L).
-- [ ] **T036** Market signals from public news (optional extension, `docs/market-signals.md`). Status VERIFY: implemented and unit-tested without network (51 market tests; the whole suite: 266 passed on SQLite, 364 on PostgreSQL, 3 Dec 2026); six topics, titles plus feed tags, description and hashtags; never run against the real feeds. Remaining: run once with `SHOPPING_MARKET_SCAN=on` on a machine with internet and check `/ops/market`; check feed licences and the BBC and NPR 1019 URLs; authors review the six-topic dictionary and the rule that tags/description only confirm; add `SHOPPING_MARKET_SCAN` to the deployment only after the cluster has internet access (S).
+- [ ] **T036** Market signals from public news (optional extension, `docs/market-signals.md`). Status VERIFY: implemented and unit-tested without network (51 market tests; the whole suite: 287 passed on SQLite, 403 on PostgreSQL, 4 Dec 2026); six topics, titles plus feed tags, description and hashtags; never run against the real feeds. Remaining: run once with `SHOPPING_MARKET_SCAN=on` on a machine with internet and check `/ops/market`; check feed licences and the BBC and NPR 1019 URLs; authors review the six-topic dictionary and the rule that tags/description only confirm; add `SHOPPING_MARKET_SCAN` to the deployment only after the cluster has internet access (S).
 
 ## 9. Testing and Validation
 
 | Check | Command or evidence | Status |
 |---|---|---|
-| Unit and API tests, SQLite | `python -m pytest -q` (266 passed, 4 skipped on 3 Dec 2026; with `kustomize` on PATH) | DONE |
-| Tests on PostgreSQL | `SHOPPING_TEST_POSTGRES=<throw-away db> python -m pytest -q` (364 passed, 3 skipped on 3 Dec 2026) | DONE |
+| Unit and API tests, SQLite | `python -m pytest -q` (287 passed, 4 skipped on 4 Dec 2026; with `kustomize` on PATH) | DONE |
+| Tests on PostgreSQL | `SHOPPING_TEST_POSTGRES=<throw-away db> python -m pytest -q` (403 passed, 3 skipped on 4 Dec 2026) | DONE |
 | Manifests | `kustomize build deploy/k8s/overlays/ollama \| kubeconform -strict -kubernetes-version 1.31.0` | DONE |
 | Prometheus files | `promtool check rules deploy/k8s/monitoring/rules.yml` | DONE |
 | Workflow syntax | `actionlint .github/workflows/*.yml` | DONE |

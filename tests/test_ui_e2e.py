@@ -117,7 +117,8 @@ def test_shopper_scenario_in_green_and_red(server):
     page.goto(base + "/#/laptop/lap-001")
     page.wait_for_selector("svg.chart")
     assert page.locator("tbody tr").count() >= 3
-    assert page.locator("svg.chart").count() == 2 and page.locator("svg.chart .ref").count() == 1
+    expect(page.locator("svg.chart")).to_have_count(2)   # history and forecast load separately
+    assert page.locator("svg.chart .ref").count() == 1
     text = page.inner_text("main")
     assert "BUY NOW" in text and "baseline" in text and "30-day reference" in text
     assert "Specifications" in text and "16 GB" in page.inner_text("#specs") and "512 GB" in page.inner_text("#specs") and "Wh" in page.inner_text("#specs")

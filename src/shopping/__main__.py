@@ -66,7 +66,24 @@ def build(demo: bool, seed: bool = False) -> Application:
         with app.lock:                                     # synthetic specifications and simulated events (idempotent)
             seed_specs(app.db, now)
             seed_events(app.db, now)
+        pinned = False
+        if app.simulation is not None and not app.simulation.state()["active"]:
+            # The demonstration must not depend on the time of day: without a stored signal the daily wave is used and in its dirty
+            # hours the scheduler would defer every forecast job. The first forecasts are therefore computed under a temporary,
+            # simulated GREEN signal that is removed again (the operator or the wave takes over afterwards).
+            with app.lock:
+                app.simulation.set(120.0, 0.10, True, "demo-start", now)
+            pinned = True
         app.step()
+        if pinned:                                         # the scheduler starts a few jobs per step: run steps until all are done
+            for _ in range(20):
+                with app.lock:
+                    if app.db.execute("SELECT COUNT(*) FROM forecast_jobs WHERE status IN ('queued','running')").fetchone()[0] == 0:
+                        break
+                app.step()
+            with app.lock:
+                app.simulation.clear()
+            app.step()
     return app
 
 

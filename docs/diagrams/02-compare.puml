@@ -26,7 +26,7 @@ P3 -> P3 : Group exact variants; keep comparable currency only
 alt matching laptops exist
 P3 -> P3 : Sort results and flag stale offers
 P3 --> P2 : Ranked laptops and offers
-opt two or three laptops selected
+opt two to six laptops selected
 loop each selected laptop
 P2 -> P4 : getEvidence(productId)
 P4 --> P2 : Best offer, reference, delta, sufficiency

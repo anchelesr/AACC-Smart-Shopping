@@ -10,7 +10,7 @@ The matrices connect stakeholders and requirements to use cases, components, dec
 | FR-02 Price evidence | Must | UC2 | ASUC-01 | Price Evidence | 002, 010 |
 | FR-03 Stored forecast | Must | UC2 | ASUC-01 | Forecast Service | 003, 006, 008 |
 | FR-04 Explainable advice | Must | UC2 | ASUC-01 | Advice Engine | 006 |
-| FR-05 Side-by-side comparison | Should | UC1 | - | Shopping API, Catalog Query, Price Evidence | 001 |
+| FR-05 Side-by-side comparison | Should | UC1 | - | Shopping API, Catalog Query, Price Evidence | 001, 018 |
 | FR-06 Shortlist and price watch | Should | UC1, UC2 ext. | - | Shopper Client, Watch Monitor, Shopping API | 017 |
 | FR-07 Freshness and provenance | Must | UC2 | ASUC-01 | Shopping API, Forecast Service | 002, 006 |
 | FR-08 Assistant explanation | Should | UC2 ext. | ASUC-02 | Assistant Service, LLM Gateway | 007, 016 |
@@ -146,6 +146,7 @@ The identifiers and priorities are defined in the [specification](project-specif
 | 015 | Route by value and cost; small local model, large external model | FR-21, NFR-10, NFR-14, NFR-18 |
 | 016 | No autonomous agent: a fixed, bounded workflow | FR-08, FR-21, NFR-06, NFR-18 |
 | 017 | Server-side price watch under a pseudonymous device id | FR-06, NFR-05, NFR-06 |
+| 018 | Synthetic specifications and simulated market events instead of a live feed | FR-01, FR-02, FR-05, NFR-10 |
 
 ## Implementation and tests
 

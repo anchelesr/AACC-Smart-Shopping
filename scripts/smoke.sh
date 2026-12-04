@@ -15,7 +15,7 @@ kubectl -n "$NS" rollout status statefulset/postgres --timeout=300s >/dev/null 2
 log "2/5 shopper API"
 forward shopping-api "$API_PORT" 80
 wait_for "GET /health/ready" 60 sh -c "curl -sf http://127.0.0.1:$API_PORT/health/ready"
-wait_for "6 products are listed (demo data loaded)" 90 sh -c "curl -sf http://127.0.0.1:$API_PORT/products | grep -o '\"id\"' | wc -l | grep -qx 6"
+wait_for "18 products are listed (demo data loaded)" 90 sh -c "curl -sf http://127.0.0.1:$API_PORT/products | grep -o '\"id\"' | wc -l | grep -qx 18"
 api /products/lap-001/insights | grep -q '"action"' && ok "insights with a recommendation" || fail "no insights"
 
 log "3/5 metrics are protected and exposed"

@@ -5,7 +5,7 @@ bands=[
  dict(key='blue',y=205,h=200,fill='#DCEBFF',fill2='#EEF5FF',line='#1F5FBF',pill='#0B4DA8',name='Discovery',icon='search',
       desc=['find relevant','laptops and compare','options across shops'],
       uc='UC1 – Find &\nCompare Laptop Offers',
-      inc=['Search and filter laptops','Sort results','Compare up to three laptops','View offers with source, freshness']),
+      inc=['Search and filter laptops','Sort results','Compare up to six laptops','View offers with source, freshness']),
  dict(key='orange',y=420,h=330,fill='#FFE4CF',fill2='#FFF2E6',line='#E07A1F',pill='#D9650B',name='Analysis & Advice',icon='bars',
       desc=['understand whether','the current offer is','genuinely good, and','what to do about it'],
       uc='UC2 – Assess Price\n& Get Advice',

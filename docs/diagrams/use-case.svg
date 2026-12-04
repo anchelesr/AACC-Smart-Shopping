@@ -37,7 +37,7 @@
 <ellipse cx="1420" cy="281.0" rx="186" ry="17" fill="#EEF5FF" stroke="#1F5FBF" stroke-width="2.4"/><text x="1420" y="286.0" text-anchor="middle" font-size="15" font-weight="700" fill="#111">Sort results</text>
 <path d="M1028,307.5 C1140,307.5 1120,325.0 1232,325.0" fill="none" stroke="#222" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ah)"/>
 <text x="1135" y="320.0" class="lbl" text-anchor="middle" stroke="#DCEBFF" stroke-width="4" paint-order="stroke">«include»</text>
-<ellipse cx="1420" cy="325.0" rx="186" ry="17" fill="#EEF5FF" stroke="#1F5FBF" stroke-width="2.4"/><text x="1420" y="330.0" text-anchor="middle" font-size="15" font-weight="700" fill="#111">Compare up to three laptops</text>
+<ellipse cx="1420" cy="325.0" rx="186" ry="17" fill="#EEF5FF" stroke="#1F5FBF" stroke-width="2.4"/><text x="1420" y="330.0" text-anchor="middle" font-size="15" font-weight="700" fill="#111">Compare up to six laptops</text>
 <path d="M1028,316.5 C1140,316.5 1120,369.0 1232,369.0" fill="none" stroke="#222" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ah)"/>
 <text x="1135" y="364.0" class="lbl" text-anchor="middle" stroke="#DCEBFF" stroke-width="4" paint-order="stroke">«include»</text>
 <ellipse cx="1420" cy="369.0" rx="186" ry="17" fill="#EEF5FF" stroke="#1F5FBF" stroke-width="2.4"/><text x="1420" y="374.0" text-anchor="middle" font-size="15" font-weight="700" fill="#111">View offers with source, freshness</text>

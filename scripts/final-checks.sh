@@ -16,8 +16,8 @@ echo "Final checks of branch $(git rev-parse --abbrev-ref HEAD), commit $(git re
 echo "date (UTC): $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 echo "Note: the energy signal, prices and emissions are simulated and estimated, not measured."
 run python3 --version
-sh_run "env -u SHOPPING_TEST_POSTGRES python3 -m pytest -q 2>&1 | tail -4   # SQLite"
-if [ -n "${SHOPPING_TEST_POSTGRES:-}" ]; then sh_run "python3 -m pytest -q 2>&1 | tail -4   # with SHOPPING_TEST_POSTGRES set (PostgreSQL 16)"; else echo; echo "(PostgreSQL run skipped: SHOPPING_TEST_POSTGRES is not set)"; fi
+sh_run "set -o pipefail; env -u SHOPPING_TEST_POSTGRES python3 -m pytest -q 2>&1 | tail -4   # SQLite"
+if [ -n "${SHOPPING_TEST_POSTGRES:-}" ]; then sh_run "set -o pipefail; python3 -m pytest -q 2>&1 | tail -4   # with SHOPPING_TEST_POSTGRES set (PostgreSQL 16)"; else echo; echo "(PostgreSQL run skipped: SHOPPING_TEST_POSTGRES is not set)"; fi
 for d in deploy/k8s/base deploy/k8s/overlays/kind deploy/k8s/overlays/ollama deploy/k8s/monitoring; do
   sh_run "kustomize build $d | kubeconform -strict -summary -kubernetes-version 1.31.0"
 done

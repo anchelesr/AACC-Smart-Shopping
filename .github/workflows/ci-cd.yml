@@ -124,7 +124,7 @@ jobs:
         run: |
           docker run -d --name probe -p 18080:8080 -e SHOPPING_OPS_TOKEN=t -e SHOPPING_SEED_DEMO=1 "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.tag }}"
           for _ in $(seq 1 30); do curl -sf localhost:18080/health/ready && break; sleep 1; done
-          curl -sf localhost:18080/products | python3 -c "import json,sys; assert len(json.load(sys.stdin)) == 6"
+          curl -sf localhost:18080/products | python3 -c "import json,sys; assert len(json.load(sys.stdin)) == 18"
           test "$(docker exec probe id -u)" = "10001"
           docker stop -t 15 probe
           test "$(docker inspect probe --format '{{.State.ExitCode}}')" = "0"
