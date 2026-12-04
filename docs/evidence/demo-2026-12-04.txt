@@ -1,0 +1,257 @@
+
+[2026-12-04 16:50:09] Step 1: checking the tools
+  OK   all tools found (docker, kind, kubectl, curl)
+  date: 2026-12-04   mode: kind cluster   ollama: 0   load: 1
+  The energy signal in this recording is SIMULATED; all gCO2e values are ESTIMATES.
+
+[2026-12-04 16:50:09] Step 2a: building the image (docker build -q)
+sha256:6d6232cc6b8ccf91bc746b12413f1267746694bea1ab84f42b156fc2e7176c77
+
+[2026-12-04 16:50:11] Step 2b: kind cluster (deploy/kind/kind-config.yaml)
+Image: "shopping:dev" with ID "sha256:6d6232cc6b8ccf91bc746b12413f1267746694bea1ab84f42b156fc2e7176c77" not yet present on node "shopping-worker", loading...
+Image: "shopping:dev" with ID "sha256:6d6232cc6b8ccf91bc746b12413f1267746694bea1ab84f42b156fc2e7176c77" not yet present on node "shopping-worker2", loading...
+Image: "shopping:dev" with ID "sha256:6d6232cc6b8ccf91bc746b12413f1267746694bea1ab84f42b156fc2e7176c77" not yet present on node "shopping-control-plane", loading...
+
+[2026-12-04 16:50:14] Step 2c: deploying overlays/kind
+namespace/shopping unchanged
+serviceaccount/prometheus unchanged
+serviceaccount/shopping-controller unchanged
+role.rbac.authorization.k8s.io/prometheus-pod-discovery unchanged
+clusterrole.rbac.authorization.k8s.io/shopping-node-tainter unchanged
+rolebinding.rbac.authorization.k8s.io/prometheus-pod-discovery unchanged
+clusterrolebinding.rbac.authorization.k8s.io/shopping-node-tainter unchanged
+configmap/grafana-dashboards configured
+configmap/grafana-provisioning unchanged
+configmap/prometheus-config unchanged
+configmap/shopping-config unchanged
+secret/grafana-admin unchanged
+secret/postgres unchanged
+secret/shopping-ops unchanged
+service/grafana unchanged
+service/postgres unchanged
+service/prometheus unchanged
+service/shopping-api unchanged
+deployment.apps/grafana unchanged
+deployment.apps/prometheus unchanged
+deployment.apps/shopping-api configured
+deployment.apps/shopping-controller unchanged
+deployment.apps/shopping-worker unchanged
+statefulset.apps/postgres configured
+horizontalpodautoscaler.autoscaling/shopping-api created
+partitioned roll out complete: 1 new pods have been updated...
+
+[2026-12-04 16:50:16] Step 2c-2: metrics-server for the autoscaler (deploy/k8s/overlays/kind/metrics-server, v0.7.2, kube-system)
+serviceaccount/metrics-server created
+clusterrole.rbac.authorization.k8s.io/system:aggregated-metrics-reader created
+clusterrole.rbac.authorization.k8s.io/system:metrics-server created
+rolebinding.rbac.authorization.k8s.io/metrics-server-auth-reader created
+clusterrolebinding.rbac.authorization.k8s.io/metrics-server:system:auth-delegator created
+clusterrolebinding.rbac.authorization.k8s.io/system:metrics-server created
+service/metrics-server created
+deployment.apps/metrics-server created
+apiservice.apiregistration.k8s.io/v1beta1.metrics.k8s.io created
+deployment "shopping-api" successfully rolled out
+deployment "shopping-worker" successfully rolled out
+deployment "shopping-controller" successfully rolled out
+deployment "prometheus" successfully rolled out
+deployment "grafana" successfully rolled out
+Waiting for deployment "metrics-server" rollout to finish: 0 of 1 updated replicas are available...
+deployment "metrics-server" successfully rolled out
+  OK   all deployments are Ready
+  --- autoscaler after the deployment at 2026-12-04 16:51:02 ---
+  kubectl -n shopping get hpa:
+    NAME           REFERENCE                 TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+    shopping-api   Deployment/shopping-api   cpu: 2%/70%   1         3         1          46s
+  API pods:
+    NAME                            READY   STATUS    RESTARTS       AGE     IP           NODE              NOMINATED NODE   READINESS GATES
+    shopping-api-7fff759888-hs7lk   1/1     Running   3 (120m ago)   2d21h   10.244.1.3   shopping-worker   <none>           <none>
+
+[2026-12-04 16:51:03] Step 2d: port-forwards
+  OK   API:        http://localhost:8080   (shop; operator page: http://localhost:8080/ops.html, token: demo-ops-token)
+  OK   Grafana:    http://localhost:3000
+  OK   Prometheus: http://localhost:9090
+
+[2026-12-04 16:51:06] Act 1: GREEN (simulated 120 gCO2e/kWh, 0.10 EUR/kWh): normal operation on the standard pool
+  --- snapshot: GREEN (before) at 2026-12-04 16:51:06 ---
+  operating mode (GET /ops/mode):
+    {"mode": "GREEN", "reason": "signals within normal range", "since": "2026-12-04T13:49:30+00:00", "placement_target": "standard", "policy_version": 1, "override": null, "signals": {"renewable": false, "intensity": 120.0, "intensity_at": "2026-12-04T15:51:05+00:00", "price": 0.1, "price_at": "2026-12-04T15:51:05+00:00", "renewable_at": "2026-12-04T15:51:05+00:00"}, "policy": {"carbon_amber": 300.0, 
+  nodes (kubectl get nodes -L energy-pool):
+    NAME                     STATUS   ROLES           AGE     VERSION   ENERGY-POOL
+    shopping-control-plane   Ready    control-plane   2d21h   v1.31.0   
+    shopping-worker          Ready    <none>          2d21h   v1.31.0   standard
+    shopping-worker2         Ready    <none>          2d21h   v1.31.0   eco
+  taints:
+    shopping-worker        pool=standard  taints=
+    shopping-worker2       pool=eco       taints=energy-role=blocked:NoExecute 
+  pods (kubectl get pods -o wide):
+    NAME                                   READY   STATUS    RESTARTS       AGE     IP            NODE              NOMINATED NODE   READINESS GATES
+    grafana-7c5c488b5c-vmrkq               1/1     Running   2 (124m ago)   2d20h   10.244.1.6    shopping-worker   <none>           <none>
+    ollama-9d77b89df-wgp26                 1/1     Running   0              121m    10.244.1.10   shopping-worker   <none>           <none>
+    postgres-0                             1/1     Running   2 (124m ago)   2d21h   10.244.1.5    shopping-worker   <none>           <none>
+    prometheus-8856d9589-qh4lz             1/1     Running   2 (124m ago)   2d21h   10.244.1.4    shopping-worker   <none>           <none>
+    shopping-api-7fff759888-hs7lk          1/1     Running   3 (121m ago)   2d21h   10.244.1.3    shopping-worker   <none>           <none>
+    shopping-controller-74bffd9cc9-nwjgw   1/1     Running   1 (125m ago)   2d21h   10.244.1.7    shopping-worker   <none>           <none>
+    shopping-worker-65f6d64d67-szvz7       1/1     Running   0              121m    10.244.1.11   shopping-worker   <none>           <none>
+  assistant: route=SMALL model=local:stand-in mode=GREEN est_gco2e=0.021120000000000003 (ESTIMATE)
+  emission metrics (ESTIMATES, from /metrics):
+    shopping_operating_mode{mode="GREEN"} 1.0
+    shopping_operating_mode{mode="AMBER"} 0.0
+    shopping_operating_mode{mode="RED"} 0.0
+    shopping_placement_target{pool="standard"} 1.0
+    shopping_placement_target{pool="eco"} 0.0
+    shopping_job_estimated_emissions_gco2e_total 3.6
+    shopping_assistant_estimated_gco2e_per_answer_sum{mode="AMBER"} 0.06132
+    shopping_assistant_estimated_gco2e_per_answer_count{mode="AMBER"} 1.0
+    shopping_assistant_estimated_gco2e_per_answer_sum{mode="GREEN"} 0.09129600000000002
+    shopping_assistant_estimated_gco2e_per_answer_count{mode="GREEN"} 4.0
+    shopping_assistant_estimated_gco2e_per_answer_sum{mode="RED"} 0.0
+    shopping_assistant_estimated_gco2e_per_answer_count{mode="RED"} 2.0
+
+[2026-12-04 16:51:07] Act 2: RED (simulated 520 gCO2e/kWh, 0.35 EUR/kWh): the assistant stops calling a model, the worker moves to the eco pool
+  --- snapshot: RED (after the move) at 2026-12-04 16:51:13 ---
+  operating mode (GET /ops/mode):
+    {"mode": "RED", "reason": "carbon and price signal at RED", "since": "2026-12-04T15:51:10+00:00", "placement_target": "eco", "policy_version": 1, "override": null, "signals": {"renewable": false, "intensity": 520.0, "intensity_at": "2026-12-04T15:51:10+00:00", "price": 0.35, "price_at": "2026-12-04T15:51:10+00:00", "renewable_at": "2026-12-04T15:51:10+00:00"}, "policy": {"carbon_amber": 300.0, "ca
+  nodes (kubectl get nodes -L energy-pool):
+    NAME                     STATUS   ROLES           AGE     VERSION   ENERGY-POOL
+    shopping-control-plane   Ready    control-plane   2d21h   v1.31.0   
+    shopping-worker          Ready    <none>          2d21h   v1.31.0   standard
+    shopping-worker2         Ready    <none>          2d21h   v1.31.0   eco
+  taints:
+    shopping-worker        pool=standard  taints=energy-role=blocked:NoExecute 
+    shopping-worker2       pool=eco       taints=
+  pods (kubectl get pods -o wide):
+    NAME                                   READY   STATUS    RESTARTS       AGE     IP           NODE               NOMINATED NODE   READINESS GATES
+    grafana-7c5c488b5c-vmrkq               1/1     Running   2 (124m ago)   2d20h   10.244.1.6   shopping-worker    <none>           <none>
+    ollama-9d77b89df-cjvsf                 1/1     Running   0              4s      10.244.2.7   shopping-worker2   <none>           <none>
+    postgres-0                             1/1     Running   2 (124m ago)   2d21h   10.244.1.5   shopping-worker    <none>           <none>
+    prometheus-8856d9589-qh4lz             1/1     Running   2 (124m ago)   2d21h   10.244.1.4   shopping-worker    <none>           <none>
+    shopping-api-7fff759888-hs7lk          1/1     Running   3 (121m ago)   2d21h   10.244.1.3   shopping-worker    <none>           <none>
+    shopping-controller-74bffd9cc9-nwjgw   1/1     Running   1 (125m ago)   2d21h   10.244.1.7   shopping-worker    <none>           <none>
+    shopping-worker-65f6d64d67-r6kf6       1/1     Running   0              4s      10.244.2.8   shopping-worker2   <none>           <none>
+  assistant: route=TEMPLATE model= mode=RED est_gco2e=0.0 (ESTIMATE)
+  emission metrics (ESTIMATES, from /metrics):
+    shopping_operating_mode{mode="GREEN"} 0.0
+    shopping_operating_mode{mode="AMBER"} 0.0
+    shopping_operating_mode{mode="RED"} 1.0
+    shopping_placement_target{pool="standard"} 0.0
+    shopping_placement_target{pool="eco"} 1.0
+    shopping_job_estimated_emissions_gco2e_total 3.6
+    shopping_assistant_estimated_gco2e_per_answer_sum{mode="AMBER"} 0.06132
+    shopping_assistant_estimated_gco2e_per_answer_count{mode="AMBER"} 1.0
+    shopping_assistant_estimated_gco2e_per_answer_sum{mode="GREEN"} 0.09129600000000002
+    shopping_assistant_estimated_gco2e_per_answer_count{mode="GREEN"} 4.0
+    shopping_assistant_estimated_gco2e_per_answer_sum{mode="RED"} 0.0
+    shopping_assistant_estimated_gco2e_per_answer_count{mode="RED"} 3.0
+  worker node: shopping-worker -> shopping-worker2
+
+[2026-12-04 16:51:14] Load in RED: scripts/load.py, 20 requests/s for 60 s (the SLO of NFR-01: p95 <= 2 s)
+  note: kubectl port-forward sends all requests to ONE API pod, so the load is not spread over the replicas; the autoscaler averages over all of them.
+  --- autoscaler BEFORE the load at 2026-12-04 16:51:14 ---
+  kubectl -n shopping get hpa:
+    NAME           REFERENCE                 TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+    shopping-api   Deployment/shopping-api   cpu: 2%/70%   1         3         1          59s
+  API pods:
+    NAME                            READY   STATUS    RESTARTS       AGE     IP           NODE              NOMINATED NODE   READINESS GATES
+    shopping-api-7fff759888-hs7lk   1/1     Running   3 (121m ago)   2d21h   10.244.1.3   shopping-worker   <none>           <none>
+LOAD RED: 20 requests/s for 60 s against http://127.0.0.1:8080 (mix: GET /products x3, GET /products/{id}/insights x5, POST /assistant/ask x2; seed 1)
+  --- autoscaler DURING the load at 2026-12-04 16:51:30 ---
+  kubectl -n shopping get hpa:
+    NAME           REFERENCE                 TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+    shopping-api   Deployment/shopping-api   cpu: 2%/70%   1         3         1          74s
+  API pods:
+    NAME                            READY   STATUS    RESTARTS       AGE     IP           NODE              NOMINATED NODE   READINESS GATES
+    shopping-api-7fff759888-hs7lk   1/1     Running   3 (121m ago)   2d21h   10.244.1.3   shopping-worker   <none>           <none>
+  --- autoscaler DURING the load at 2026-12-04 16:51:45 ---
+  kubectl -n shopping get hpa:
+    NAME           REFERENCE                 TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+    shopping-api   Deployment/shopping-api   cpu: 6%/70%   1         3         1          89s
+  API pods:
+    NAME                            READY   STATUS    RESTARTS       AGE     IP           NODE              NOMINATED NODE   READINESS GATES
+    shopping-api-7fff759888-hs7lk   1/1     Running   3 (121m ago)   2d21h   10.244.1.3   shopping-worker   <none>           <none>
+  --- autoscaler DURING the load at 2026-12-04 16:52:00 ---
+  kubectl -n shopping get hpa:
+    NAME           REFERENCE                 TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+    shopping-api   Deployment/shopping-api   cpu: 68%/70%   1         3         1          104s
+  API pods:
+    NAME                            READY   STATUS    RESTARTS       AGE     IP           NODE              NOMINATED NODE   READINESS GATES
+    shopping-api-7fff759888-hs7lk   1/1     Running   3 (121m ago)   2d21h   10.244.1.3   shopping-worker   <none>           <none>
+requests: 1200 in 60.0 s (20.0/s)   errors: 0 (0.00 %; 5xx 0, 4xx 0, connection 0)
+latency: p50 6.7 ms   p95 7.9 ms   p99 8.8 ms   max 18.0 ms
+  GET /products                  n=372   errors=0    p50      7.3 ms  p95      8.3 ms  p99      9.3 ms
+  GET /products/{id}/insights    n=605   errors=0    p50      5.8 ms  p95      6.6 ms  p99      7.5 ms
+  POST /assistant/ask            n=223   errors=0    p50      7.2 ms  p95      7.9 ms  p99      8.4 ms
+SLO p95 <= 2 s (NFR-01): HOLDS (whole mix p95 = 0.008 s ok; insights p95 = 0.007 s ok; error rate 0.00 % of at most 1 % ok)
+  --- autoscaler DURING the load at 2026-12-04 16:52:15 ---
+  kubectl -n shopping get hpa:
+    NAME           REFERENCE                 TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+    shopping-api   Deployment/shopping-api   cpu: 68%/70%   1         3         1          2m
+  API pods:
+    NAME                            READY   STATUS    RESTARTS       AGE     IP           NODE              NOMINATED NODE   READINESS GATES
+    shopping-api-7fff759888-hs7lk   1/1     Running   3 (122m ago)   2d21h   10.244.1.3   shopping-worker   <none>           <none>
+  (waiting 45 s for the autoscaler to react)
+  --- autoscaler AFTER the load at 2026-12-04 16:53:01 ---
+  kubectl -n shopping get hpa:
+    NAME           REFERENCE                 TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+    shopping-api   Deployment/shopping-api   cpu: 2%/70%   1         3         2          2m45s
+  API pods:
+    NAME                            READY   STATUS    RESTARTS       AGE     IP            NODE              NOMINATED NODE   READINESS GATES
+    shopping-api-7fff759888-hs7lk   1/1     Running   3 (122m ago)   2d21h   10.244.1.3    shopping-worker   <none>           <none>
+    shopping-api-7fff759888-nhr9x   1/1     Running   0              45s     10.244.1.12   shopping-worker   <none>           <none>
+  mode during the load: RED
+
+[2026-12-04 16:53:01] Act 3: back to GREEN (simulated 120 gCO2e/kWh): the worker returns to the standard pool
+  --- snapshot: GREEN (again) at 2026-12-04 16:53:09 ---
+  operating mode (GET /ops/mode):
+    {"mode": "GREEN", "reason": "signals within normal range", "since": "2026-12-04T15:53:05+00:00", "placement_target": "standard", "policy_version": 1, "override": null, "signals": {"renewable": false, "intensity": 120.0, "intensity_at": "2026-12-04T15:53:05+00:00", "price": 0.1, "price_at": "2026-12-04T15:53:05+00:00", "renewable_at": "2026-12-04T15:53:05+00:00"}, "policy": {"carbon_amber": 300.0, 
+  nodes (kubectl get nodes -L energy-pool):
+    NAME                     STATUS   ROLES           AGE     VERSION   ENERGY-POOL
+    shopping-control-plane   Ready    control-plane   2d21h   v1.31.0   
+    shopping-worker          Ready    <none>          2d21h   v1.31.0   standard
+    shopping-worker2         Ready    <none>          2d21h   v1.31.0   eco
+  taints:
+    shopping-worker        pool=standard  taints=
+    shopping-worker2       pool=eco       taints=energy-role=blocked:NoExecute 
+  pods (kubectl get pods -o wide):
+    NAME                                   READY   STATUS    RESTARTS       AGE     IP            NODE              NOMINATED NODE   READINESS GATES
+    grafana-7c5c488b5c-vmrkq               1/1     Running   2 (126m ago)   2d20h   10.244.1.6    shopping-worker   <none>           <none>
+    ollama-9d77b89df-wzxcd                 1/1     Running   0              5s      10.244.1.13   shopping-worker   <none>           <none>
+    postgres-0                             1/1     Running   2 (126m ago)   2d21h   10.244.1.5    shopping-worker   <none>           <none>
+    prometheus-8856d9589-qh4lz             1/1     Running   2 (126m ago)   2d21h   10.244.1.4    shopping-worker   <none>           <none>
+    shopping-api-7fff759888-hs7lk          1/1     Running   3 (123m ago)   2d21h   10.244.1.3    shopping-worker   <none>           <none>
+    shopping-api-7fff759888-nhr9x          1/1     Running   0              54s     10.244.1.12   shopping-worker   <none>           <none>
+    shopping-controller-74bffd9cc9-nwjgw   1/1     Running   1 (127m ago)   2d21h   10.244.1.7    shopping-worker   <none>           <none>
+    shopping-worker-65f6d64d67-svn6x       1/1     Running   0              5s      10.244.1.14   shopping-worker   <none>           <none>
+  assistant: route=SMALL model=local:stand-in mode=GREEN est_gco2e=0.021168 (ESTIMATE)
+  emission metrics (ESTIMATES, from /metrics):
+    shopping_operating_mode{mode="GREEN"} 1.0
+    shopping_operating_mode{mode="AMBER"} 0.0
+    shopping_operating_mode{mode="RED"} 0.0
+    shopping_placement_target{pool="standard"} 1.0
+    shopping_placement_target{pool="eco"} 0.0
+    shopping_job_estimated_emissions_gco2e_total 3.6
+    shopping_assistant_estimated_gco2e_per_answer_sum{mode="AMBER"} 0.06132
+    shopping_assistant_estimated_gco2e_per_answer_count{mode="AMBER"} 1.0
+    shopping_assistant_estimated_gco2e_per_answer_sum{mode="GREEN"} 0.11246400000000001
+    shopping_assistant_estimated_gco2e_per_answer_count{mode="GREEN"} 5.0
+    shopping_assistant_estimated_gco2e_per_answer_sum{mode="RED"} 0.0
+    shopping_assistant_estimated_gco2e_per_answer_count{mode="RED"} 226.0
+  worker node: shopping-worker
+
+[2026-12-04 16:53:11] Evidence: Prometheus
+  (waiting up to 90 s for the scrape)
+  query max by (mode) (shopping_operating_mode)
+    {"status":"success","data":{"resultType":"vector","result":[{"metric":{"mode":"GREEN"},"value":[1796399591.057,"1"]},{"metric":{"mode":"AMBER"},"value":[1796399591.057,"0"]},{"metric":{"mode":"RED"},"value":[1796399591.057,"1"]}]}}
+  query max by (mode) (shopping_assistant_estimated_gco2e_per_answer_count)
+    {"status":"success","data":{"resultType":"vector","result":[{"metric":{"mode":"AMBER"},"value":[1796399591.064,"1"]},{"metric":{"mode":"GREEN"},"value":[1796399591.064,"4"]},{"metric":{"mode":"RED"},"value":[1796399591.064,"226"]}]}}
+  query max(shopping_job_estimated_emissions_gco2e_total)
+    {"status":"success","data":{"resultType":"vector","result":[{"metric":{},"value":[1796399591.072,"3.6"]}]}}
+
+[2026-12-04 16:53:11] RESULT (2026-12-04 16:53:11)
+  [PASS] worker moved to the eco pool in RED
+  [PASS] worker returned to the standard pool in GREEN
+  [PASS] metrics (mode, gCO2e per answer) are in Prometheus
+  [PASS] SLO p95 holds in RED (p95 0.007907097000497743 s <= 2 s at 20 requests/s for 60 s)
+  [PASS] autoscaler shopping-api reports a CPU reading (metrics-server works)
+  [PASS] assistant route changed in RED and recovered: GREEN=SMALL, RED=TEMPLATE, GREEN again=SMALL
+  signal: SIMULATED; emissions: ESTIMATES. Evidence saved unedited in docs/evidence/demo-2026-12-04.txt
+  OVERALL: PASS (checks marked SKIP were not run)

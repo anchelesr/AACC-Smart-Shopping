@@ -162,8 +162,8 @@ function renderShell() {
   const link = (href, key, extra) => h("a", { href, "aria-current": cur === href.replace("#/", "") ? "page" : null }, t(key), extra || "");
   $("#nav").replaceChildren(link("#/", "navCatalog"),
     link("#/compare", "navCompare", state.picked.length ? h("span", { class: "count", "aria-hidden": "true" }, state.picked.length) : ""),
-    link("#/watches", "navWatch", state.unread ? h("span", { class: "count", "aria-hidden": "true" }, state.unread) : ""),
-    link("#/ops", "navOps"));
+    link("#/watches", "navWatch", state.unread ? h("span", { class: "count", "aria-hidden": "true" }, state.unread) : ""));
+  const ops = $("#ops-link"); ops.textContent = t("navOps"); ops.setAttribute("aria-current", cur === "ops" ? "page" : "false");
   const w = $("#nav a[href='#/watches']"); if (w && state.unread) w.setAttribute("aria-label", `${t("navWatch")}, ${state.unread} ${t("unread")}`);
   const c = $("#nav a[href='#/compare']"); if (c && state.picked.length) c.setAttribute("aria-label", `${t("navCompare")}, ${state.picked.length}`);
   $("#foot").textContent = t("footer");

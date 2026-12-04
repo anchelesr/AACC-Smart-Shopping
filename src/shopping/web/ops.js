@@ -76,22 +76,60 @@ function showLogin(message) {
 
 // ------------------------------------------------------------------ controls built once, so typing is not interrupted
 const PRESETS = { GREEN: { intensity: 120, price: 0.10 }, AMBER: { intensity: 350, price: 0.15 }, RED: { intensity: 520, price: 0.35 } };
+// Optional scenarios: a short sequence of simulated energy situations, played step by step through the same
+// operator endpoints as the buttons above. Everything stays simulated; the shop simply reacts to each step.
+const STEP_SECONDS = 20;
+const SCENARIOS = {
+  peak: { name: () => T("Evening peak", "Večerná špička"),
+    steps: [{ intensity: 120, price: 0.10 }, { intensity: 350, price: 0.15 }, { intensity: 520, price: 0.35 }, { intensity: 350, price: 0.15 }, { intensity: 120, price: 0.10 }],
+    shopper: () => T("The shop goes from the normal mode to the careful mode and then to the saving mode, and back. The banner colour and text change, the AI assistant answers go from the full model to a short cached answer or a rule-based answer, and the price-watch worker is paused in the saving mode and resumes afterwards.",
+      "Obchod prejde z bežného režimu do opatrného a potom do úsporného a späť. Zmení sa farba a text lišty, AI asistent prejde z plného modelu na krátku odpoveď z vyrovnávacej pamäte alebo pravidlovú odpoveď a úloha sledovania cien sa v úspornom režime pozastaví a potom pokračuje.") },
+  mixed: { name: () => T("Mixed signals", "Zmiešané signály"),
+    steps: [{ intensity: 520, price: 0.08 }, { intensity: 120, price: 0.35 }, { intensity: 350, price: 0.15, renewable: true }, { intensity: 120, price: 0.10 }],
+    shopper: () => T("Cheap but dirty electricity, then clean but expensive electricity, then a renewable surplus. The stricter of the two signals decides, so the shopper sees the careful or saving mode in the first two steps and the normal mode again once renewable energy is available.",
+      "Lacná, ale špinavá elektrina, potom čistá, ale drahá elektrina a nakoniec prebytok obnoviteľnej energie. Rozhoduje prísnejší zo signálov, takže nakupujúci vidí v prvých dvoch krokoch opatrný alebo úsporný režim a po získaní obnoviteľnej energie znova bežný režim.") },
+};
+let scenarioTimer = null;
+function scenarioStatus(text) { const el = document.getElementById("sc-status"); if (el) el.textContent = text; }
+function stopScenario(text) {
+  if (scenarioTimer) { clearTimeout(scenarioTimer); scenarioTimer = null; }
+  const run = document.getElementById("sc-run"), stop = document.getElementById("sc-stop");
+  if (run) run.disabled = false; if (stop) stop.disabled = true;
+  scenarioStatus(text || "");
+}
+async function playStep(key, i) {
+  const sc = SCENARIOS[key]; if (!sc) return;
+  if (i >= sc.steps.length) { stopScenario(T("Scenario finished. The last situation stays set until you change it.", "Scenár skončil. Posledná situácia zostáva nastavená, kým ju nezmeníte.")); return; }
+  const step = { renewable: false, ...sc.steps[i] };
+  scenarioStatus(T(`Step ${i + 1} of ${sc.steps.length}: ${step.intensity} g CO2/kWh, ${step.price.toFixed(2)} EUR/kWh${step.renewable ? ", renewable energy" : ""}. Next step in ${STEP_SECONDS} s.`,
+    `Krok ${i + 1} z ${sc.steps.length}: ${step.intensity} g CO2/kWh, ${step.price.toFixed(2)} EUR/kWh${step.renewable ? ", obnoviteľná energia" : ""}. Ďalší krok o ${STEP_SECONDS} s.`));
+  try { await api("PUT", "/ops/simulation", step); await applyNow(); } catch (e) { stopScenario(); notify(e.message, true); return; }
+  scenarioTimer = setTimeout(() => playStep(key, i + 1), STEP_SECONDS * 1000);
+}
 async function applyNow() { try { await api("POST", "/ops/step"); } catch (e) { /* the controller runs on its own as well */ } await refresh(); }
 function buildControls(simState) {
   const intensity = h("input", { type: "number", id: "c-int", min: "0", max: "2000", step: "10", value: simState.intensity ?? "" });
   const price = h("input", { type: "number", id: "c-price", min: "-1", max: "10", step: "0.01", value: simState.price ?? "" });
   const renewable = h("input", { type: "checkbox", id: "c-ren", checked: !!simState.renewable });
-  const send = async (body, ok) => { try { await api("PUT", "/ops/simulation", body); notify(ok); await applyNow(); } catch (e) { notify(e.message, true); } };
+  const send = async (body, ok) => { stopScenario(); try { await api("PUT", "/ops/simulation", body); notify(ok); await applyNow(); } catch (e) { notify(e.message, true); } };
   const PNAME = { GREEN: () => T("Clean and cheap", "Čistá a lacná"), AMBER: () => T("So-so", "Priemerná"), RED: () => T("Dirty and expensive", "Špinavá a drahá") };
   const preset = (m) => h("button", { type: "button", class: "preset " + m, "data-preset": m, onclick: () => {
     intensity.value = PRESETS[m].intensity; price.value = PRESETS[m].price; renewable.checked = false;
     send({ ...PRESETS[m], renewable: false }, T(`Energy situation set: ${PNAME[m]()}. The mode changes within a few seconds.`, `Energetická situácia nastavená: ${PNAME[m]()}. Režim sa zmení za pár sekúnd.`)); } }, PNAME[m]());
   const ovMode = h("select", { id: "o-mode", "aria-label": T("Mode", "Režim") }, ["GREEN", "AMBER", "RED"].map((m) => h("option", { value: m }, MODE_NAME[m]())));
   const ovHours = h("select", { id: "o-hours", "aria-label": T("Hours", "Hodiny") }, [1, 2, 4, 8].map((x) => h("option", { value: x }, T(`${x} h`, `${x} h`))));
+  const scSelect = h("select", { id: "sc-select", "aria-label": T("Scenario", "Scenár"), onchange: () => { scInfo.textContent = T("What the shopper sees: ", "Čo uvidí nakupujúci: ") + SCENARIOS[scSelect.value].shopper(); } },
+    Object.entries(SCENARIOS).map(([k, v]) => h("option", { value: k }, v.name())));
+  const scInfo = h("p", { class: "muted", id: "sc-info" }, T("What the shopper sees: ", "Čo uvidí nakupujúci: ") + SCENARIOS.peak.shopper());
   const node = card(T("Try it: change the energy situation", "Vyskúšajte: zmeňte energetickú situáciu"),
     h("p", { class: "muted" }, T("Pick a situation. The system reacts within seconds: the mode changes, the worker may move to another server and the shop's AI answers change.",
       "Vyberte situáciu. Systém zareaguje do pár sekúnd: zmení sa režim, úloha sa môže presunúť na iný server a zmenia sa AI odpovede v obchode.")),
-    h("div", { class: "row" }, preset("GREEN"), preset("AMBER"), preset("RED"), h("button", { type: "button", id: "c-clear", onclick: async () => { try { await api("DELETE", "/ops/simulation"); notify(T("Simulation cleared: the time-of-day wave is used again.", "Simulácia zrušená: znova sa používa denný priebeh.")); await applyNow(); } catch (e) { notify(e.message, true); } } }, T("Back to automatic", "Späť na automatiku"))),
+    h("div", { class: "row" }, preset("GREEN"), preset("AMBER"), preset("RED"), h("button", { type: "button", id: "c-clear", onclick: async () => { stopScenario(); try { await api("DELETE", "/ops/simulation"); notify(T("Simulation cleared: the time-of-day wave is used again.", "Simulácia zrušená: znova sa používa denný priebeh.")); await applyNow(); } catch (e) { notify(e.message, true); } } }, T("Back to automatic", "Späť na automatiku"))),
+    h("h3", {}, T("Or play a scenario", "Alebo prehrajte scenár")),
+    h("div", { class: "row end" }, h("label", { class: "field" }, h("span", {}, T("Scenario", "Scenár")), scSelect),
+      h("button", { type: "button", class: "primary", id: "sc-run", onclick: () => { stopScenario(); document.getElementById("sc-run").disabled = true; document.getElementById("sc-stop").disabled = false; playStep(scSelect.value, 0); } }, T("Play scenario", "Prehrať scenár")),
+      h("button", { type: "button", id: "sc-stop", disabled: true, onclick: () => stopScenario(T("Scenario stopped. The current situation stays set.", "Scenár zastavený. Aktuálna situácia zostáva nastavená.")) }, T("Stop", "Zastaviť"))),
+    scInfo, h("div", { class: "muted", id: "sc-status", "aria-live": "polite" }),
     h("details", {}, h("summary", {}, T("Set exact values", "Nastaviť presné hodnoty")),
       h("div", { class: "row end" }, h("label", { class: "field" }, h("span", {}, T("CO2 per kWh of electricity (g)", "CO2 na kWh elektriny (g)")), intensity), h("label", { class: "field" }, h("span", {}, T("Electricity price (EUR/kWh)", "Cena elektriny (EUR/kWh)")), price),
         h("label", { class: "check" }, renewable, T("Renewable energy available", "Obnoviteľná energia je k dispozícii")),

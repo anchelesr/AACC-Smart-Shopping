@@ -4,7 +4,7 @@ The assignment asks for a video of at most five minutes that **proves** the clai
 
 Preparation and recording steps: [DEMO.md](DEMO.md). The terminal run is produced by `bash scripts/record-demo.sh --no-build --keep --pause` (after a rehearsal that built the image); the evidence file `docs/evidence/demo-<date>.txt` is saved unedited (with `--with-ollama` the files are `demo-ollama-<date>.txt` and `ollama-<date>.txt`).
 
-> **Status:** `scripts/record-demo.sh`, the operator page on a real cluster and Grafana panels 17 to 26 (SLO line, error rate, SCI, cost, idle baseline), the HorizontalPodAutoscaler and `--load` have not yet been run on a real kind cluster; the table says what the code does, not observed results. Check each segment in a rehearsal.
+> **Status:** `scripts/record-demo.sh --load` ran on a real kind cluster on 4 December 2026 and all checks passed ([demo-2026-12-04.txt](evidence/demo-2026-12-04.txt)); the operator page and Grafana panels 17 to 26 (SLO line, error rate, SCI, cost, idle baseline) have not yet been checked on the cluster. Check each segment in a rehearsal.
 
 Requirements proved: **Running system**, **CI/CD**, **Observability**, **Carbon metrics**, **Dynamic redeployment**, **Model exchange**.
 
@@ -33,8 +33,8 @@ Total 4:45. If you run long, shorten segment 3 and the waiting in segment 5 (cut
 | Monitoring exists | Grafana dashboard with live data | `deploy/k8s/monitoring` |
 | Emissions per answer and per job | banner, `/ops.html`, Grafana panels (ESTIMATE) | [carbon-adaptation.md](carbon-adaptation.md) |
 | SCI per answer and per job, electricity cost, idle baseline (all ESTIMATES) | Grafana panels 21 to 26, cards on `/ops.html` | `src/shopping/sci.py`, [carbon-adaptation.md](carbon-adaptation.md) |
-| The latency SLO holds under load | p95 panel with the SLO line; `[PASS] SLO p95 holds in RED` of `record-demo.sh --load` (only if that run was made) | `scripts/load.py`, [observability.md](observability.md) |
-| The state of the autoscaler is visible | `kubectl get hpa` before and after `--load` (only if that run was made; staying at 1 replica is a valid result) | `deploy/k8s/base/hpa.yaml`, [ADR-005](adr/ADR-005.md) |
+| The latency SLO holds under load | p95 panel with the SLO line; `[PASS] SLO p95 holds in RED` of `record-demo.sh --load` (run on 4 Dec 2026, see the evidence file) | `scripts/load.py`, [observability.md](observability.md) |
+| The state of the autoscaler is visible | `kubectl get hpa` before and after `--load` (run on 4 Dec 2026: 1 replica before, 2 after) | `deploy/k8s/base/hpa.yaml`, [ADR-005](adr/ADR-005.md) |
 
 ## What not to say
 

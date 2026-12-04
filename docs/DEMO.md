@@ -1,6 +1,6 @@
 # From zero to a recorded video
 
-> **Status:** the script `scripts/record-demo.sh`, the operator page on a real cluster and Grafana panels 17 to 26, `--load` and the HorizontalPodAutoscaler have **not yet been run on a real kind cluster**; this guide describes what the code does, not observed results. Durations below are estimates, not measurements; replace them with the values from your first run.
+> **Status:** the script `scripts/record-demo.sh`, `scripts/record-demo.sh --load` ran on a real kind cluster on 4 December 2026 and all checks passed ([demo-2026-12-04.txt](evidence/demo-2026-12-04.txt)); the operator page and Grafana panels 17 to 26 have **not yet been checked on the cluster**. Durations below are estimates, not measurements; replace them with the values from your first run.
 
 Target: a video of at most 5 minutes (script: [video-script.md](video-script.md)). The energy signal is simulated and the emissions are estimates; the script says so on screen.
 

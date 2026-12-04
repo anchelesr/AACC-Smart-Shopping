@@ -266,3 +266,33 @@ def test_shop_operator_view_forces_and_clears_a_mode(server):
     expect(page.locator("#energy")).to_contain_text("AMBER", timeout=10000)
     page.click("#ov-clear"); expect(page.locator("#op-mode")).to_have_text("GREEN", timeout=10000)
     assert page.locator("#open-live").get_attribute("href") == "/ops.html"
+
+
+def test_operator_link_is_separate_from_shopper_nav(server):
+    from playwright.sync_api import expect
+    base, browser, set_mode, call = server
+    page = browser.new_context(viewport={"width": 1100, "height": 800}, locale="en-GB").new_page()
+    page.goto(base + "/")
+    expect(page.locator("#ops-link")).to_have_text("Operator")
+    assert page.locator("#nav a[href='#/ops']").count() == 0, "the operator link must not sit among the shopper links"
+    link = page.locator("#ops-link").bounding_box(); nav = page.locator("#nav").bounding_box()
+    assert link["x"] > nav["x"] + nav["width"], "the operator link is placed beside the shopper navigation, not inside it"
+    assert page.evaluate("getComputedStyle(document.getElementById('ops-link')).backgroundColor") != \
+        page.evaluate("getComputedStyle(document.querySelector('#nav a')).backgroundColor")
+    page.click("#ops-link"); expect(page.locator("#ops-link")).to_have_attribute("aria-current", "page")
+    page.goto(base + "/"); page.click("#lang button[data-lang='sk']"); expect(page.locator("#ops-link")).to_have_text("Operátor")
+
+
+def test_ops_scenarios_can_be_played_and_stopped(server):
+    from playwright.sync_api import expect
+    base, browser, set_mode, call = server
+    page = browser.new_context(viewport={"width": 1300, "height": 900}, locale="en-GB").new_page()
+    page.goto(base + "/ops.html"); page.fill("#token", TOKEN); page.click("button:has-text('Sign in')")
+    expect(page.locator("#sc-select option")).to_have_count(2)
+    first = page.locator("#sc-info").inner_text()
+    page.select_option("#sc-select", "mixed"); assert page.locator("#sc-info").inner_text() != first
+    page.click("#sc-run")
+    expect(page.locator("#sc-status")).to_contain_text("Step 1 of 4"); expect(page.locator("#sc-stop")).to_be_enabled()
+    expect(page.locator("#sim-state")).to_contain_text("520", timeout=10000)
+    page.click("#sc-stop"); expect(page.locator("#sc-status")).to_contain_text("Scenario stopped"); expect(page.locator("#sc-run")).to_be_enabled()
+    page.click("#c-clear")
